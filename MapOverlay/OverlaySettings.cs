@@ -14,7 +14,7 @@ internal sealed partial class OverlaySettings
 {
     internal Color LineColor { get; set; } = Color.FromArgb(125, 206, 117);
 
-    internal int Thickness { get; set; } = 1;
+    internal int Thickness { get; set; } = 2;
 
     /// <summary>"oyuncu_sekil / oyuncu_renk / oyuncu_boyut": the player's own marker on the map.</summary>
     internal PlayerShape PlayerShape { get; set; } = PlayerShape.Dot;
@@ -33,7 +33,7 @@ internal sealed partial class OverlaySettings
     internal const int MinOpacity = 20;
 
     /// <summary>"opaklik = 100": butun overlay'in opakligi, yuzde. Alt sinir harita tamamen kaybolmasin diye.</summary>
-    internal int Opacity { get; set; } = 50;
+    internal int Opacity { get; set; } = 66;
 
     /// <summary>"opaklik_yol ... = 100": opacity per <see cref="Mark"/>. Not set yet: the same as the map's.</summary>
     internal int[] MarkOpacity { get; } = { -1, -1, -1, -1, -1, -1 };
@@ -64,8 +64,8 @@ internal sealed partial class OverlaySettings
     internal BarStyle[] BarStyles { get; } = { new(), new() { Opacity = 80 }, new(), new() { Width = 150, Height = 120 } };
 
     /// <summary>"warn_life / warn_mana = on|off percent|value number", "warn_sound = on|off".</summary>
-    internal VitalAlert LifeAlert { get; } = new() { On = true, Value = 40 };
-    internal VitalAlert ManaAlert { get; } = new() { On = true, Value = 60 };
+    internal VitalAlert LifeAlert { get; } = new() { On = true, Value = 50 };
+    internal VitalAlert ManaAlert { get; } = new() { On = true, Value = 35 };
     internal bool AlertSound { get; set; } = true;
 
     /// <summary>"oklar_harita = acik / kapali": only while the game's map is open.</summary>
@@ -82,7 +82,7 @@ internal sealed partial class OverlaySettings
     internal bool DangerRings { get; set; } = true;
 
     /// <summary>"guncelleme = acik / kapali": acilista GitHub'da yeni surum var mi diye bakilsin mi (OverlayContext.Update.cs).</summary>
-    internal bool CheckUpdates { get; set; } = true;
+    internal bool CheckUpdates { get; set; }
 
     /// <summary>Nadirlik basina simge gorunur mu. Sira: <see cref="OverlayForm.RarityNames"/>.</summary>
     internal bool[] MonsterVisible { get; } = { true, true, true, true };

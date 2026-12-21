@@ -25,7 +25,7 @@ internal sealed partial class SettingsWindow
 
         var saved = File.Exists(VisualsFile) && int.TryParse(File.ReadAllText(VisualsFile), out var n)
             ? (Visuals)n
-            : Visuals.Fog | Visuals.Weather | Visuals.Shadows | Visuals.Bloom;
+            : Visuals.Fog | Visuals.Weather;
 
         var boxes = new List<(Visuals Effect, Wpf.CheckBox Box)>();
         foreach (var (effect, text) in new[]
@@ -45,7 +45,7 @@ internal sealed partial class SettingsWindow
 
         var zoom = File.Exists(ZoomFile) && decimal.TryParse(File.ReadAllText(ZoomFile), System.Globalization.CultureInfo.InvariantCulture, out var z)
             ? Math.Clamp(z, 1.0m, 3.0m)
-            : 1.9m;
+            : 2.5m;
         var zoomRow = new Wpf.StackPanel { Orientation = Wpf.Orientation.Horizontal, Margin = new System.Windows.Thickness(0, 8, 0, 0) };
         var zoomValue = new Wpf.ContentControl { VerticalAlignment = System.Windows.VerticalAlignment.Center };
         void ShowZoom() => zoomValue.Content = new NumberBox(1.0m, 3.0m, 0.1m, zoom, v => zoom = v);
