@@ -76,7 +76,7 @@ Steam copies only. It needs the Oodle library (`oo2core`): a copy from an instal
 
 **Fix.** When zoom is above 1.0, `far_plane` and `far_plane_zoomed` are multiplied by the zoom and by 1.3 for margin. At 2.5 the 3100 above becomes 10075. **Restore original** puts the old values back. The code is `DrawFurther` in [`MapOverlay/GameFiles.cs`](MapOverlay/GameFiles.cs).
 
-**Limits.** Areas whose file sets no `far_plane` are left alone and may still cut off. The new values were checked in the edited files, not yet in every area in game. The fix is in the source; the `v1.0.8-overlay` download was built before it.
+**Limits.** Areas whose file sets no `far_plane` are left alone and may still cut off. The new values were checked in the edited files, not yet in every area in game. It is in the standard download from `v1.0.9-overlay`.
 
 ## 🆕 What this fork changes
 

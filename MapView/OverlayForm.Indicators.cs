@@ -53,7 +53,7 @@ internal sealed partial class OverlayForm
         var (lifeCorner, skillCorner) = HudCorners(client);
 
         // z: the thing's own height where it is known, else the ground the player stands on.
-        // markNear: whether it is still marked once it can be seen (not NPCs: the game names them itself).
+        // markNear: whether it is still marked once it can be seen (not what the game names itself: people, doors, portals).
         void Add(long key, float x, float y, Color colour, string name, PointF? lineEnd = null, float? z = null, bool markNear = true)
         {
             var dx = (x - player.X) / PlayerPos.UnitsPerCell;
@@ -88,8 +88,11 @@ internal sealed partial class OverlayForm
         {
             if (this.hiddenPaths.Contains(target.Exit.Name) || Unnamed(target.Exit.Name)) { continue; }
             Add(HashCode.Combine(1, target.Exit.Key), target.Exit.X, target.Exit.Y, target.Brush.Color, target.Exit.Name,
-                this.lineEnds.TryGetValue(target.Exit.Key, out var end) ? end : null);
+                this.lineEnds.TryGetValue(target.Exit.Key, out var end) ? end : null,
+                markNear: target.Exit.Boss);
         }
+
+        static bool GameNames(string id) => id is "NPC" or "Entrance" or "Portal" or "Waypoint";
 
         var buffer = new byte[12];
         bool Position(ulong render, out float x, out float y, out float z)
@@ -110,10 +113,10 @@ internal sealed partial class OverlayForm
 
         foreach (var (render, id, label) in this.mechanics)
         {
-            if (Position(render, out var x, out var y, out var z)) { Add((long)render, x, y, MechanicColour(id), label, z: z, markNear: id != "NPC"); }
+            if (Position(render, out var x, out var y, out var z)) { Add((long)render, x, y, MechanicColour(id), label, z: z, markNear: !GameNames(id)); }
         }
 
-        foreach (var (x, y, id, label) in this.mechanicSpots) { Add(HashCode.Combine(2, x, y), x, y, MechanicColour(id), label, markNear: id != "NPC"); }
+        foreach (var (x, y, id, label) in this.mechanicSpots) { Add(HashCode.Combine(2, x, y), x, y, MechanicColour(id), label, markNear: !GameNames(id)); }
 
         const int Unique = 3;
         if (this.icons.Visible[Unique])
