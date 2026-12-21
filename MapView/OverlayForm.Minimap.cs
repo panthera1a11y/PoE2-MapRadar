@@ -101,6 +101,9 @@ internal sealed partial class OverlayForm
             return cell[0];
         }
 
+        // Names go on last, over everything, like the game's own; drawn once all the markers are down.
+        var names = new List<(string Text, PointF At, Color Colour, float Above)>();
+
         var playerCell = CoarseCell(player);
         foreach (var target in this.pathTargets)
         {
@@ -123,6 +126,7 @@ internal sealed partial class OverlayForm
             var at = Screen(target.Exit.X, target.Exit.Y);
             using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.ExitIcons));
             g.FillRectangle(brush, at.X - 3, at.Y - 3, 6, 6);
+            if (!Unnamed(target.Exit.Name)) { names.Add((target.Exit.Name, at, brush.Color, 4)); }
         }
 
         var h = this.handle;
@@ -151,21 +155,74 @@ internal sealed partial class OverlayForm
             g.FillEllipse(dot, at.X - (d / 2), at.Y - (d / 2), d, d);
         }
 
-        void Diamond(string id, PointF at)
+        // The same round marker and letter as at the screen edge. People and waypoints have an icon of the game's own
+        // here, so they get a ring round it instead of being covered.
+        using var letter = new Font("Segoe UI", 7.5f, FontStyle.Bold);
+        using var middle = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+
+        void Marker(string id, string label, PointF at)
         {
-            // every marker the radar has; smaller where the game draws an icon of its own, so that still shows round it
             var rgb = MechanicIcons.Rgb(id);
-            var r = GameShowsIcon(id) ? 3.5f : 4.5f;
-            using var fill = new SolidBrush(this.Faded(Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF), Mark.Mechanics));
-            g.FillPolygon(fill, new[] { new PointF(at.X, at.Y - r), new PointF(at.X + r, at.Y), new PointF(at.X, at.Y + r), new PointF(at.X - r, at.Y) });
+            var colour = this.Faded(Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF), Mark.Mechanics);
+            if (colour.A == 0) { return; }
+
+            using var dark = new Pen(Color.FromArgb(colour.A, 20, 20, 20), 3f);
+            if (id.StartsWith("NPC", StringComparison.OrdinalIgnoreCase) || id.StartsWith("Waypoint", StringComparison.OrdinalIgnoreCase))
+            {
+                using var ring = new Pen(colour, 1.5f);
+                g.DrawEllipse(dark, at.X - 9, at.Y - 9, 18, 18);
+                g.DrawEllipse(ring, at.X - 9, at.Y - 9, 18, 18);
+                return;
+            }
+
+            const float r = 6.5f;
+            names.Add((label, at, colour, r + 1));
+            using var fill = new SolidBrush(colour);
+            using var ink = new SolidBrush(Color.FromArgb(colour.A, 20, 20, 20));
+            g.DrawEllipse(dark, at.X - r, at.Y - r, 2 * r, 2 * r);
+            g.FillEllipse(fill, at.X - r, at.Y - r, 2 * r, 2 * r);
+            g.DrawString(label.Length > 0 ? label[..1].ToUpperInvariant() : "?", letter, ink, new RectangleF(at.X - r, at.Y - r, 2 * r, (2 * r) + 1), middle);
         }
 
         foreach (var mechanic in this.mechanics)
         {
-            if (Read(mechanic.Render, out var at)) { Diamond(mechanic.Id, at); }
+            if (Read(mechanic.Render, out var at)) { Marker(mechanic.Id, mechanic.Label, at); }
         }
 
-        foreach (var spot in this.mechanicSpots) { Diamond(spot.Id, Screen(spot.X, spot.Y)); }
+        foreach (var spot in this.mechanicSpots) { Marker(spot.Id, spot.Label, Screen(spot.X, spot.Y)); }
+
+        this.PaintMinimapNames(g, area, names);
+    }
+
+    /// <summary>
+    ///     A small name over each marker. People and waypoints are named by the game itself. Where two would cover
+    ///     each other the later one goes under its marker, and is left out if that is taken too.
+    /// </summary>
+    private void PaintMinimapNames(Graphics g, Rectangle area, List<(string Text, PointF At, Color Colour, float Above)> names)
+    {
+        using var font = new Font("Segoe UI", 7.5f);
+        var taken = new List<RectangleF>();
+        foreach (var (text, at, colour, above) in names)
+        {
+            if (colour.A == 0 || !area.Contains(Point.Round(at))) { continue; }
+
+            var size = g.MeasureString(text, font);
+            var left = Math.Clamp(at.X - (size.Width / 2), area.Left, Math.Max(area.Left, area.Right - size.Width));
+            var place = new RectangleF(left, at.Y - above - size.Height + 2, size.Width, size.Height - 2);
+            if (taken.Any(r => r.IntersectsWith(place))) { place.Y = at.Y + above; }
+            if (taken.Any(r => r.IntersectsWith(place))) { continue; }
+
+            taken.Add(place);
+            using var shadow = new SolidBrush(Color.FromArgb(colour.A, 10, 10, 10));
+            using var ink = new SolidBrush(colour);
+            foreach (var (dx, dy) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
+            {
+                g.DrawString(text, font, shadow, place.X + dx, place.Y - 1 + dy);
+            }
+
+            g.DrawString(text, font, ink, place.X, place.Y - 1);
+        }
     }
 
     /// <summary>Each screen pixel looks up its map cells: four samples, their share becomes the pixel's alpha.</summary>
