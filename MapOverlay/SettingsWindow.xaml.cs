@@ -418,6 +418,7 @@ internal partial class SettingsWindow : Window
         };
         this.BuildBarCards();
         this.BuildAlerts();
+        this.BuildVisuals();
         this.BuildLocal();
         this.MarkersOnScreen.IsChecked = this.settings.MarkersOnScreen;
         this.MarkersOnScreen.Click += (_, _) =>

@@ -54,6 +54,8 @@
     <Compile Include="..\MapView\OverlayForm.Dangers.cs" Link="Shared\OverlayForm.Dangers.cs" />
     <!-- Private additions, not in the repository; the build works without the folder. -->
     <Compile Include="..\Local\*.cs" Link="Local\%(Filename)%(Extension)" Condition="Exists('..\Local')" />
+    <!-- Reads and writes the game's bundle files for "Game visuals". AGPL-3.0, which is why this project is too. -->
+    <PackageReference Include="LibGGPK3.LibBundledGGPK3" Version="2.7.5" />
     <Compile Include="..\MapView\OverlayForm.Monsters.cs" Link="Shared\OverlayForm.Monsters.cs" />
     <Compile Include="..\MapView\OverlayForm.Focus.cs" Link="Shared\OverlayForm.Focus.cs" />
     <Compile Include="..\MapView\OverlayForm.Paths.cs" Link="Shared\OverlayForm.Paths.cs" />

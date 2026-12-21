@@ -2,14 +2,15 @@
 
 <p align="center">
   The area map, monsters and exits drawn over Path of Exile 2's own map,<br>
-  with a redesigned settings window and custom enemy health bars.
+  with a redesigned settings window, custom enemy health bars,<br>
+  and optional game visual settings with a camera zoom hack.
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f">
+  <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2ea44f">
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4">
-  <img alt="Read-only" src="https://img.shields.io/badge/memory-read--only-555">
+  <img alt="Memory read-only" src="https://img.shields.io/badge/memory-read--only-555">
 </p>
 
 > A fork of [**Afk-hideout/PoE2-MapRadar**](https://github.com/Afk-hideout/PoE2-MapRadar) (from v1.0.7). The radar itself, the atlas tools, loot prices and league mechanics are their work; see [Credits](#-credits).
@@ -19,7 +20,7 @@
 </p>
 
 > [!WARNING]
-> **You can be banned for using this.** Third-party tools may break the game's Terms of Service, and that includes the standard build, which only reads memory and draws over the game. **Auto flask is a much bigger risk:** it presses keys for you, which is automation. Use either build entirely at your own risk.
+> **You can be banned for using this.** Third-party tools may break the game's Terms of Service, and that includes the standard build. Its radar only reads memory and draws over the game, but **Game visuals** edits the game's files, which is a bigger risk. **Auto flask is a much bigger risk:** it presses keys for you, which is automation. Use either build entirely at your own risk.
 
 ## ⬇️ Download
 
@@ -27,8 +28,8 @@ Both are on the [latest release](../../releases/latest). Unzip anywhere and run 
 
 | Build | What you get | Sends input to the game |
 |---|---|---|
-| **Standard** (`...-standard.zip`) | Everything listed below. | No |
-| **Auto flask** (`...-autoflask.zip`) | Everything in Standard, plus auto flask. | **Yes**, flask keys. **You can be banned for this.** |
+| **Standard** (`...-standard.zip`) | Everything listed below, including Game visuals. | No |
+| **Auto flask** (`...-autoflask.zip`) | The radar plus auto flask. Does **not** have Game visuals. | **Yes**, flask keys. **You can be banned for this.** |
 
 ### Auto flask (auto flask build only)
 
@@ -37,6 +38,31 @@ Presses your life or mana flask key when it drops below the number set for the l
 <a href="docs/screenshots/settings-health-flasks.png"><img alt="Health and Flasks settings in the auto flask build" src="docs/screenshots/settings-health-flasks.png" width="560"></a>
 
 <sub>Shown with auto flask switched on. It is off when you first run it, and using it can get you banned.</sub>
+
+## 🎨 Game visuals and camera zoom (standard build)
+
+For more speed, a clearer screen and a wider view. Find it on the **Health bars** settings page. Nothing is changed until you press **Apply**.
+
+<a href="docs/screenshots/settings-game-visuals.png"><img alt="The Game visuals card: effect checkboxes, camera zoom, Apply and Restore original" src="docs/screenshots/settings-game-visuals.png" width="560"></a>
+
+| Setting | What it does |
+|---|---|
+| **Remove fog** | No distance or screen fog. |
+| **Remove weather** | No rain, snow or ash. |
+| **Remove shadows** | No sunlight shadows. |
+| **Remove bloom** | No glow effect. |
+| **Remove ambient effects and particles** | No decorative dust, embers, smoke or mist in areas. |
+| **Remove colour grading and depth of field** | No area colour filter or blur. |
+| **Camera zoom (zoom hack)** | From 1.0 (the game's own) to 3.0, with one-click 1.3, 1.6, 1.9, 2.2 and 2.5. The game's scripted camera moves are removed, so the zoom stays put. |
+
+1. Close Path of Exile 2.
+2. Tick what you want, pick a zoom and press **Apply**.
+3. Start the game. To undo, close it and press **Restore original**.
+
+> [!CAUTION]
+> This **edits the game's files**, unlike the radar, and a zoom hack is an advantage the game does not offer. **You can be banned for it.** A game patch undoes the changes, so apply again afterwards. If anything goes wrong, use Steam's *Verify integrity of game files*.
+
+Steam copies only. It needs the Oodle library (`oo2core`): a copy from an installed game is used if there is one, otherwise it is downloaded once from the [LibGGPK3 release](https://github.com/aianlinb/LibGGPK3/releases/tag/v2.7.5) and checked against a fixed fingerprint. It is not part of this project.
 
 ## 🆕 What this fork changes
 
@@ -139,6 +165,8 @@ A program left running from before an update keeps the old version until restart
 ## 🙏 Credits
 
 - **[Afk-hideout](https://github.com/Afk-hideout)**: the original [PoE2-MapRadar](https://github.com/Afk-hideout/PoE2-MapRadar) this is built on. If the radar helps you, you can support them on [Patreon](https://www.patreon.com/c/afkhideout).
+- **[PoeFree](https://github.com/irandsj/PoeFree)** (AGPL-3.0): the file edits behind Game visuals follow its approach.
+- **[LibGGPK3](https://github.com/aianlinb/LibGGPK3)** by aianlinb (AGPL-3.0): reads and writes the game's files.
 - **[GameHelper2](https://github.com/Gordin/GameHelper2)** by Gordin and Lafko: the exit list, downloaded at start ([details](data/README.md)).
 
 ## ⚠️ Disclaimer
@@ -147,4 +175,4 @@ An independent, unofficial project, **not** affiliated with or endorsed by Grind
 
 ## 📄 License
 
-[MIT](LICENSE). Original copyright © 2026 Afk-hideout.
+[AGPL-3.0](LICENSE), because Game visuals uses AGPL code. The original radar by Afk-hideout is MIT licensed; its notice is kept in [LICENSE-MIT](LICENSE-MIT).
