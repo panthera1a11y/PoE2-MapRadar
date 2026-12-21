@@ -14,10 +14,15 @@ internal sealed partial class OverlaySettings
     private readonly SortedSet<string> seenIcons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> iconChoice = new(StringComparer.Ordinal);
 
-    internal List<string> SeenIcons { get { lock (this.iconGate) { return this.seenIcons.ToList(); } } }
+    internal List<string> SeenIcons { get { lock (this.iconGate) { return this.seenIcons.Where(id => !GameMarks(id)).ToList(); } } }
+
+    /// <summary>What the game's own map already shows is never marked or listed, whatever an older settings file says.</summary>
+    private static bool GameMarks(string id) => id.StartsWith("Checkpoint", StringComparison.Ordinal);
 
     internal bool IconEnabled(string id)
     {
+        if (GameMarks(id)) { return false; }
+
         lock (this.iconGate) { return this.iconChoice.TryGetValue(id, out var on) ? on : MechanicIcons.DefaultOn(id); }
     }
 
