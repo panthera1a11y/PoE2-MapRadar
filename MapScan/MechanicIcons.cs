@@ -50,8 +50,8 @@ internal static class MechanicIcons
     /// <summary>Simge adi kullanilmis / bitmis bir hali gosteriyor mu (ornegin "ShrineInactive").</summary>
     internal static bool LooksUsed(string id) => UsedWords.Any(w => id.Contains(w, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Bilinen mekanik: varsayilan acik. Kullanilmis halleri kapali.</summary>
-    internal static bool DefaultOn(string id) => Kinds.Any(k => k.Pattern.IsMatch(id)) && !LooksUsed(id);
+    /// <summary>Known mechanic: on by default. Used states are off, and checkpoints are too: the game marks them itself.</summary>
+    internal static bool DefaultOn(string id) => Kinds.Any(k => k.Pattern.IsMatch(id)) && !LooksUsed(id) && !id.StartsWith("Checkpoint", StringComparison.Ordinal);
 
     /// <summary>Shrine alinmis mi: Shrine bileseni +0x24 = 1 (PoE1'de dogrulandi; PoE2'de gunluge yaziliyor).</summary>
     internal static bool ShrineTaken(IntPtr h, ulong shrine)
