@@ -396,6 +396,8 @@ internal static class UiFinder
             .Where(e => (!requireVisible || e.Visible) && e.SizeX > 800 && e.SizeY > 500)
             .Where(e => Math.Abs(e.DefShiftX) < 5f && Math.Abs(e.DefShiftY + 20f) < 5f)
             .Where(e => e.Zoom is > 0.05f and < 20f)
+            // An element the game has dropped stays readable but has no parent, and its zoom no longer changes.
+            .Where(e => e.ParentPtr != 0)
             .OrderByDescending(e => e.Visible)
             .ThenByDescending(e => e.SizeX * e.SizeY)
             .ToList();

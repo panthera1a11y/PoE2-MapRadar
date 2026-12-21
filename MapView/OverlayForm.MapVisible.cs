@@ -18,6 +18,7 @@ internal sealed partial class OverlayForm
 
     private ulong mapAnchor;
     private long nextAnchorSearch;
+    private ulong anchorElement; // the map element the anchor was found from
     private bool? gameMapWasOpen;
 
     private const float PanelSize = 900f;
@@ -48,6 +49,14 @@ internal sealed partial class OverlayForm
     /// <summary>True or false as the game shows it; null when it cannot be read.</summary>
     private bool? GameMapOpen()
     {
+        // A new map element means a new UI tree: the old anchor stays readable but never changes again.
+        if (this.anchorElement != this.MapElement)
+        {
+            this.anchorElement = this.MapElement;
+            this.mapAnchor = 0;
+            this.nextAnchorSearch = 0;
+        }
+
         if (UiFinder.Reread(this.handle, this.mapAnchor) is not { } anchor)
         {
             this.mapAnchor = 0;

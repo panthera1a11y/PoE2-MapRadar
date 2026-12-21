@@ -470,6 +470,7 @@ internal sealed partial class OverlayContext : ApplicationContext
         if (this.overlay.MapElement != 0)
         {
             if (UiFinder.Reread(this.handle, this.overlay.MapElement) is { } e &&
+                e.ParentPtr != 0 && // 0: the game rebuilt its UI and dropped this one
                 e.SizeX > 800 && e.SizeY > 500 &&
                 Math.Abs(e.DefShiftX) < 5f && Math.Abs(e.DefShiftY + 20f) < 5f)
             {
