@@ -376,6 +376,17 @@ internal partial class SettingsWindow : Window
             this.settings.IndicatorsNeedMap = this.ArrowsNeedMap.IsChecked == true;
             this.apply();
         };
+        this.Minimap.IsChecked = this.settings.Minimap;
+        this.Minimap.Click += (_, _) =>
+        {
+            this.settings.Minimap = this.Minimap.IsChecked == true;
+            this.apply();
+        };
+        this.MinimapFade.Content = new NumberBox(5, 100, 5, this.settings.MinimapOpacity, v =>
+        {
+            this.settings.MinimapOpacity = (int)v;
+            this.apply();
+        });
         this.BarsNeedMap.IsChecked = this.settings.BarsNeedMap;
         this.BarsNeedMap.Click += (_, _) =>
         {

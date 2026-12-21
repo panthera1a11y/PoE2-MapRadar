@@ -46,6 +46,10 @@ internal sealed partial class OverlaySettings
 
     /// <summary>"saglik_harita / oklar_harita = acik / kapali": only while the game's map is open.</summary>
     internal bool BarsNeedMap { get; set; } = true;
+
+    /// <summary>"minimap = acik / kapali", "minimap_opaklik = percent": the map outline over the game's minimap.</summary>
+    internal bool Minimap { get; set; }
+    internal int MinimapOpacity { get; set; } = 60;
     internal bool IndicatorsNeedMap { get; set; } = true;
 
     /// <summary>"guncelleme = acik / kapali": acilista GitHub'da yeni surum var mi diye bakilsin mi (OverlayContext.Update.cs).</summary>
@@ -105,6 +109,12 @@ internal sealed partial class OverlaySettings
                         break;
                     case "saglik":
                         settings.EnemyHealthBars = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "minimap":
+                        settings.Minimap = value.Equals("acik", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "minimap_opaklik" when int.TryParse(value, out var faint):
+                        settings.MinimapOpacity = Math.Clamp(faint, 5, 100);
                         break;
                     case "saglik_harita":
                         settings.BarsNeedMap = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
@@ -217,6 +227,8 @@ internal sealed partial class OverlaySettings
                 $"oklar    = {(this.EdgeIndicators ? "acik" : "kapali")}",
                 $"saglik   = {(this.EnemyHealthBars ? "acik" : "kapali")}",
                 $"saglik_harita = {(this.BarsNeedMap ? "acik" : "kapali")}",
+                $"minimap  = {(this.Minimap ? "acik" : "kapali")}",
+                $"minimap_opaklik = {this.MinimapOpacity}",
                 $"oklar_harita  = {(this.IndicatorsNeedMap ? "acik" : "kapali")}",
                 $"menu     = {this.MenuKey}",
                 $"tema     = {(this.LightTheme ? "light" : "dark")}",

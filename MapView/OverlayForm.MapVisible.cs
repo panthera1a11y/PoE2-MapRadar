@@ -54,6 +54,7 @@ internal sealed partial class OverlayForm
         {
             this.anchorElement = this.MapElement;
             this.mapAnchor = 0;
+            this.miniMap = 0;
             this.nextAnchorSearch = 0;
         }
 
@@ -133,10 +134,10 @@ internal sealed partial class OverlayForm
                 .Select(a => UiFinder.Reread(this.handle, a))
                 .OfType<UiFinder.UiElement>()
                 .ToList();
-            if (!children.Any(c => Math.Abs(c.SizeX - MinimapSize) < 1f && Math.Abs(c.SizeY - MinimapSize) < 1f))
-            {
-                continue;
-            }
+            var minimap = children.FirstOrDefault(c => Math.Abs(c.SizeX - MinimapSize) < 1f && Math.Abs(c.SizeY - MinimapSize) < 1f);
+            if (minimap.Address == 0) { continue; }
+
+            this.miniMap = minimap.Address;
 
             foreach (var c in children)
             {

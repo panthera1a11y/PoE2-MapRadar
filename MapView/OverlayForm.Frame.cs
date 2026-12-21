@@ -178,7 +178,9 @@ internal sealed partial class OverlayForm
             this.UpdateHealthBars(); // its own window (OverlayForm.HealthBars.cs)
             this.Profile.Add(PaintProfile.Bars, t);
 
-            this.paceFast = visible || this.barsShowing;
+            this.UpdateMinimap(); // its own window too (OverlayForm.Minimap.cs)
+
+            this.paceFast = visible || this.barsShowing || this.miniShowing;
             this.Profile.Step(visible);
         }
         finally
