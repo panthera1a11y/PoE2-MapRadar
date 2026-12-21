@@ -18,6 +18,22 @@
   <a href="docs/screenshots/overlay.jpg"><img alt="The radar running over Path of Exile 2 with its settings window open" src="docs/screenshots/overlay.jpg" width="100%"></a>
 </p>
 
+> [!WARNING]
+> **You can be banned for using this.** Third-party tools may break the game's Terms of Service, and that includes the standard build, which only reads memory and draws over the game. **Auto flask is a much bigger risk:** it presses keys for you, which is automation. Use either build entirely at your own risk.
+
+## ⬇️ Download
+
+Both are on the [latest release](../../releases/latest). Unzip anywhere and run `BunuYazanTosun.exe`.
+
+| Build | What you get | Sends input to the game |
+|---|---|---|
+| **Standard** (`...-standard.zip`) | Everything listed below. | No |
+| **Auto flask** (`...-autoflask.zip`) | Everything in Standard, plus auto flask. | **Yes**, flask keys. **You can be banned for this.** |
+
+### Auto flask (auto flask build only)
+
+Presses your life or mana flask key when it drops below the number set for the low life and mana warning, with a short prediction so a fast drop is caught early. It is off until you tick **Press flasks** under **Health & Flasks** (or press **F8**). Keys, cooldown and prediction can be changed there. It only acts while the game has focus; turn it off before typing in chat.
+
 ## 🆕 What this fork changes
 
 ### On the map
@@ -35,7 +51,7 @@
 | | |
 |---|---|
 | **Paths on the ground** | Optional dashed lines along the floor to exits and bosses. |
-| **Edge markers** | Off-screen exits, quest objects, mechanics and unique monsters are pointed to from the screen edge. Once something is on screen, a name and small arrow mark it instead (can be turned off). |
+| **Edge markers** | Off-screen exits, quest objects, mechanics and unique monsters are pointed to from the screen edge; markers keep their order and slide smoothly, and same-named ones pointing the same way share one (×3). Once something is on screen, a name and small arrow mark it instead (can be turned off). |
 | **Health bars** | Drawn over every enemy, styled like the game's. Colour, size, opacity and position per rarity. |
 | **Health numbers** | Health left and in full inside the bar, once an enemy is hurt; always for unique enemies. |
 | **Low life and mana warning** | A glow at the screen edges, with an optional sound. Nothing is pressed for you. |
@@ -60,7 +76,7 @@
 
 ## 📸 Screenshots
 
-<sub>Some settings pages have gained options since these were taken.</sub>
+<sub>Settings pages of the standard build.</sub>
 
 | Radar | Health bars |
 |---|---|
@@ -86,7 +102,7 @@ Insert and F9 can be changed on the Radar page, F7 on the Atlas page. The tray i
 
 ## 🚀 Getting started
 
-You need Windows 10 or later (x64), Path of Exile 2 and the [.NET 10 SDK](https://dotnet.microsoft.com/) to build.
+The downloads above need only Windows 10 or later (x64) and Path of Exile 2. To build the standard version yourself you also need the [.NET 10 SDK](https://dotnet.microsoft.com/); the auto flask code is not in this repository.
 
 ```bash
 git clone <this repository>
@@ -118,7 +134,7 @@ A program left running from before an update keeps the old version until restart
 
 ## ⚠️ Disclaimer
 
-An independent, unofficial project, **not** affiliated with or endorsed by Grinding Gear Games. Third-party tools may be against the game's Terms of Service and can put your account at risk. Use at your own risk. Provided "as is", without warranty.
+An independent, unofficial project, **not** affiliated with or endorsed by Grinding Gear Games. Third-party tools may be against the game's Terms of Service and **can get your account banned**. Automation such as auto flask, or anything similar, carries a much higher risk. Use at your own risk. Provided "as is", without warranty.
 
 ## 📄 License
 

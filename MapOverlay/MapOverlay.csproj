@@ -45,6 +45,7 @@
     <Compile Include="..\MapView\OverlayForm.cs" Link="Shared\OverlayForm.cs" />
     <Compile Include="..\MapView\OverlayForm.MapVisible.cs" Link="Shared\OverlayForm.MapVisible.cs" />
     <Compile Include="..\MapView\OverlayForm.Indicators.cs" Link="Shared\OverlayForm.Indicators.cs" />
+    <Compile Include="..\MapView\OverlayForm.IndicatorLayout.cs" Link="Shared\OverlayForm.IndicatorLayout.cs" />
     <Compile Include="..\MapView\OverlayForm.HealthBars.cs" Link="Shared\OverlayForm.HealthBars.cs" />
     <Compile Include="..\MapView\OverlayForm.Marks.cs" Link="Shared\OverlayForm.Marks.cs" />
     <Compile Include="..\MapView\OverlayForm.Minimap.cs" Link="Shared\OverlayForm.Minimap.cs" />
