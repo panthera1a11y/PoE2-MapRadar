@@ -190,7 +190,21 @@ internal static class GameFiles
     }
 
     private static List<FileRecord> Select(GameIndex index, Visuals remove, decimal zoom) =>
-        index.Files.Values.Where(f => f.Path is { } path && (Wanted(path, remove) || (zoom > 1 && MayMoveCamera(path)))).ToList();
+        index.Files.Values.Where(f => f.Path is { } path && (Wanted(path, remove) || (zoom > 1 && (MayMoveCamera(path) || IsAreaSettings(path))))).ToList();
+
+    private static bool IsAreaSettings(string path) =>
+        path.StartsWith("metadata/environmentsettings/", StringComparison.Ordinal) && path.EndsWith(".env", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Each area says how far the camera draws (far_plane). Zooming moves the camera back, so without moving this too
+    /// the far ground is cut away.
+    /// </summary>
+    private static string DrawFurther(string text, decimal zoom) =>
+        Regex.Replace(text, "(\"far_plane(?:_zoomed)?\"\\s*:\\s*)([0-9]+(?:\\.[0-9]+)?)", m =>
+        {
+            var far = decimal.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) * zoom * 1.3m;
+            return m.Groups[1].Value + far.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        });
 
     private static readonly string[] CameraFolders =
         ["characters", "miscellaneousobjects", "monsters", "npc", "questobjects", "terrain", "chests", "effects"];
@@ -280,6 +294,7 @@ internal static class GameFiles
                 result = Regex.Replace(result, $"\"{key}\"(\\s*:)", m => $"\"x{key[1..]}\"{m.Groups[1].Value}");
             }
 
+            if (zoom > 1) { result = DrawFurther(result, zoom); }
             if (remove.HasFlag(Visuals.Shadows)) { result = Regex.Replace(result, "(\"shadows_enabled\"\\s*:\\s*)true", "${1}false"); }
         }
         else if (path.EndsWith(".hlsl", StringComparison.Ordinal))
