@@ -20,7 +20,7 @@ namespace Poe2Map;
 /// </summary>
 internal sealed partial class OverlayForm
 {
-    private const int ExitRefreshMs = 5000;
+    private const int ExitRefreshMs = 1000;
     private const float PathWidth = 3f;
     private const float ReachedCells = 14f;
 
@@ -41,6 +41,19 @@ internal sealed partial class OverlayForm
     private static readonly Font ExitLabelFont = new("Segoe UI", 9f, FontStyle.Bold);
     private static readonly SolidBrush LabelShadow = new(Color.FromArgb(20, 20, 20));
 
+    private (float X, float Y)? enteredAt;
+    private readonly Dictionary<uint, ExitFinder.Exit> seenDoors = new();
+
+    /// <summary>
+    ///     The game unloads a door once the player has walked off, and its path vanished with it. Area transitions
+    ///     seen in this area are therefore kept. Other exits, such as portals, come and go and are not.
+    /// </summary>
+    private List<ExitFinder.Exit> Remember(List<ExitFinder.Exit> loaded)
+    {
+        foreach (var door in loaded.Where(e => e.Lasting)) { this.seenDoors[door.Id] = door; }
+        return loaded.Where(e => !e.Lasting).Concat(this.seenDoors.Values).ToList();
+    }
+
     private sealed class PathTarget
     {
         internal required TileExits.Target Exit;
@@ -49,6 +62,9 @@ internal sealed partial class OverlayForm
         internal required SolidBrush Brush;
         internal int LastCell = -1;
         internal PointF[] LastPoints = Array.Empty<PointF>();
+
+        /// <summary>The route kept for the ground line, in map cells.</summary>
+        internal PointF[] Ground = Array.Empty<PointF>();
     }
 
     private readonly Dictionary<(uint, ulong), EntityReader.EntityInfo?> exitCache = new();
@@ -102,6 +118,8 @@ internal sealed partial class OverlayForm
                 this.costGrid = null;
                 this.doorCount = -1;
                 this.pathArea = area;
+                this.enteredAt = null;
+                this.seenDoors.Clear();
             }
 
             // Cikis listesi yeni indirildiyse (ExitListFeed) ya da oyunun gunlugu yeni bir alan kimligi
@@ -120,10 +138,14 @@ internal sealed partial class OverlayForm
                 TileReader.Read(h, area + AreaLayout.Terrain, gridX / TileReader.CellsPerTile, gridY / TileReader.CellsPerTile),
                 GameLog.AreaId);
 
+            // Where this area was first seen from: the entrance, unless the radar was started part way through.
+            if (this.enteredAt is null && this.Player is { } here) { this.enteredAt = (here.X, here.Y); }
+            if (this.enteredAt is { } entry) { this.tileTargets = TileExits.OneSignpost(this.tileTargets, entry.X, entry.Y); }
+
             var doors = new List<(float X, float Y)>();
-            var entities = ExitFinder.Find(h, area, this.exitCache, doors);
+            var entities = this.Remember(ExitFinder.Find(h, area, this.exitCache, doors));
             var candidates = TileExits.WithEntities(this.tileTargets, entities);
-            var exits = TileExits.Drawable(candidates);
+            var exits = TileExits.Drawable(candidates).Select(this.FollowBoss).ToList();
             this.LogExits(candidates, exits.Count);
             this.seenExitNames = exits.Select(x => x.Name).Distinct().ToArray();
 
@@ -208,6 +230,165 @@ internal sealed partial class OverlayForm
                        string.Join("; ", candidates.Select(t => $"{(t.Generic ? "ELENDI " : "")}{t.Name}{Far(t)}")), null);
     }
 
+    /// <summary>How far from its arena a unique monster is still taken to be that arena's boss (world units).</summary>
+    private const float BossRange = 2500f;
+
+    /// <summary>
+    ///     A boss target moved onto the boss once the game has it loaded: the nearest unique monster to the arena.
+    ///     Rounded, so that its small movements do not rebuild the route every time.
+    /// </summary>
+    private TileExits.Target FollowBoss(TileExits.Target target)
+    {
+        if (!target.Boss) { return target; }
+
+        var best = BossRange * BossRange;
+        var found = target;
+        var bytes = new byte[8];
+        foreach (var (render, rarity) in this.trackedMonsters)
+        {
+            if (rarity != 3 || !EntityReader.Read(this.handle, render + EntityReader.RenderPosition, bytes)) { continue; }
+
+            var x = BitConverter.ToSingle(bytes, 0);
+            var y = BitConverter.ToSingle(bytes, 4);
+            var off = ((x - target.X) * (x - target.X)) + ((y - target.Y) * (y - target.Y));
+            if (x > 0 && y > 0 && off < best) { (best, found) = (off, target with { X = MathF.Round(x / 100) * 100, Y = MathF.Round(y / 100) * 100 }); }
+        }
+
+        return found;
+    }
+
+    /// <summary>With the game's map closed: draw the routes to exits and bosses on the ground, in the game view.</summary>
+    internal bool GroundPaths;
+
+    private const float GroundStepCells = 4f;
+
+    private bool ShowGroundPaths => this.GroundPaths && !this.userHidden && !this.panelCovers && !GameLog.Loading && this.pathTargets.Length > 0;
+
+    /// <summary>
+    ///     The routes seen through the game's camera. The ground is taken to be level with the player, so on slopes
+    ///     and stairs a line sits a little above or below the floor.
+    /// </summary>
+    private bool PaintGroundPaths(Graphics g, PlayerPos player)
+    {
+        if (!this.ShowGroundPaths || this.handle == IntPtr.Zero || this.Camera(player) is not { } camera) { return false; }
+
+        var client = this.ClientSize;
+        var k = client.Height / 1080f;
+        var reach = RectangleF.FromLTRB(34 * k, 34 * k, client.Width - (34 * k), client.Height - (40 * k));
+        var here = new PointF((player.X / PlayerPos.UnitsPerCell) + this.MapOffsetX, (player.Y / PlayerPos.UnitsPerCell) + this.MapOffsetY);
+        var line = new List<PointF>(256);
+        var drew = false;
+
+        var saved = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var (lifeCorner, skillCorner) = HudCorners(client);
+        g.ExcludeClip(Rectangle.Round(lifeCorner));
+        g.ExcludeClip(Rectangle.Round(skillCorner));
+
+        foreach (var target in this.pathTargets)
+        {
+            if (this.hiddenPaths.Contains(target.Exit.Name) || Unnamed(target.Exit.Name)) { continue; }
+
+            var ex = (target.Exit.X - player.X) / PlayerPos.UnitsPerCell;
+            var ey = (target.Exit.Y - player.Y) / PlayerPos.UnitsPerCell;
+            if ((ex * ex) + (ey * ey) < ReachedCells * ReachedCells) { continue; }
+
+            var (route, passed) = this.GroundRoute(target, player, here);
+            line.Clear();
+
+            // Begins a little way ahead: nothing moves around the character's feet.
+            for (var i = passed + GroundLead; i < route.Length; i++)
+            {
+                var x = (route[i].X - this.MapOffsetX) * PlayerPos.UnitsPerCell;
+                var y = (route[i].Y - this.MapOffsetY) * PlayerPos.UnitsPerCell;
+
+                // Once the route reaches the screen's edge or the interface, that is where it ends.
+                if (Project(camera, x, y, player.Z, client) is not { } at || !reach.Contains(at) ||
+                    lifeCorner.Contains(at) || skillCorner.Contains(at))
+                {
+                    break;
+                }
+
+                line.Add(at);
+            }
+
+            if (line.Count < 2) { continue; }
+
+            var points = line.ToArray();
+            this.lineEnds[target.Exit.Key] = points[^1]; // the edge marker goes where the line does
+            using var pen = new Pen(this.Faded(target.Pen.Color, Mark.Paths), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+
+            // One dash per stretch of the kept route, so the dashes lie still on the ground instead of crawling.
+            for (var i = 1; i < points.Length; i++)
+            {
+                var (a, b) = (points[i - 1], points[i]);
+                g.DrawLine(pen, a, new PointF(a.X + ((b.X - a.X) * 0.6f), a.Y + ((b.Y - a.Y) * 0.6f)));
+                this.Touch(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+            }
+
+            drew = true;
+        }
+
+        g.Restore(saved);
+        return drew;
+    }
+
+    /// <summary>Where each ground line ends on screen this frame, by target.</summary>
+    private readonly Dictionary<string, PointF> lineEnds = new();
+
+    /// <summary>A door whose destination could not be read: it still shows on the map, without a line or edge marker.</summary>
+    private static bool Unnamed(string name) => name.StartsWith("AreaTransition", StringComparison.Ordinal);
+
+    private const int GroundLead = 3;       // route points (about 12 cells) left out in front of the player
+    private const float GroundStray = 25f;  // cells from the kept route before a new one is worked out
+
+    /// <summary>
+    ///     The route drawn on the ground, and how far along it the player is. It is worked out once and then left
+    ///     where it is, so the line does not keep changing shape; a new one only when the player has left it.
+    /// </summary>
+    private (PointF[] Route, int Passed) GroundRoute(PathTarget target, PlayerPos player, PointF here)
+    {
+        var route = target.Ground;
+        var nearest = 0;
+        var best = float.MaxValue;
+        for (var i = 0; i < route.Length; i++)
+        {
+            var d = Gap(route[i], here);
+            if (d < best) { (best, nearest) = (d, i); }
+        }
+
+        if (best <= GroundStray) { return (route, nearest); }
+
+        var path = target.Field.PathFrom(player.X, player.Y);
+        if (path.Count == 0) { return (Array.Empty<PointF>(), 0); }
+        path.Add(new PointF(target.Exit.X / PlayerPos.UnitsPerCell, target.Exit.Y / PlayerPos.UnitsPerCell));
+
+        // The route's own straight stretches, cut into equal pieces: each piece becomes one dash.
+        var corners = new List<PointF> { here };
+        corners.AddRange(path.Select(q => new PointF(q.X + this.MapOffsetX, q.Y + this.MapOffsetY)));
+
+        var dashes = new List<PointF> { here };
+        var carried = 0f;
+        for (var i = 1; i < corners.Count; i++)
+        {
+            var (a, b) = (corners[i - 1], corners[i]);
+            var length = Gap(a, b);
+            var at = GroundStepCells - carried;
+            for (; at <= length; at += GroundStepCells)
+            {
+                dashes.Add(new PointF(a.X + ((b.X - a.X) * at / length), a.Y + ((b.Y - a.Y) * at / length)));
+            }
+
+            carried = length - (at - GroundStepCells);
+        }
+
+        dashes.Add(corners[^1]);
+        target.Ground = dashes.ToArray();
+        return (target.Ground, 0);
+
+        static float Gap(PointF a, PointF b) => MathF.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)));
+    }
+
     private static int CoarseCell(PlayerPos player) =>
         ((int)(player.Y / PlayerPos.UnitsPerCell) / FlowField.Factor * 100000) + ((int)(player.X / PlayerPos.UnitsPerCell) / FlowField.Factor);
 
@@ -238,8 +419,8 @@ internal sealed partial class OverlayForm
         var targets = this.pathTargets;
         if (targets.Length == 0) { return; }
 
-        using var outline = new Pen(this.Faded(MonsterOutline.Color, Mark.Paths), 1f);
-        using var shadow = new SolidBrush(this.Faded(LabelShadow.Color, Mark.Paths));
+        using var outline = new Pen(this.Faded(MonsterOutline.Color, Mark.ExitIcons), 1f);
+        using var shadow = new SolidBrush(this.Faded(LabelShadow.Color, Mark.ExitIcons));
         var saved = g.SmoothingMode;
         g.SmoothingMode = SmoothingMode.None;
 
@@ -251,7 +432,7 @@ internal sealed partial class OverlayForm
 
             using var pen = (Pen)target.Pen.Clone();
             pen.Color = this.Faded(pen.Color, Mark.Paths);
-            using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.Paths));
+            using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.ExitIcons));
 
             var ex = (target.Exit.X - player.X) / PlayerPos.UnitsPerCell;
             var ey = (target.Exit.Y - player.Y) / PlayerPos.UnitsPerCell;

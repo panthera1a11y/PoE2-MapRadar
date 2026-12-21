@@ -33,7 +33,11 @@ internal static class TileExits
     ///     Boss = Radar listesindeki bir boss arenasi (12.12.2026'dan beri): adi hep "Boss", kapi
     ///     varliklarina yapismaz ve cikislarla birlestirilmez (arenanin yanindaki kapi kendi adiyla kalsin).
     /// </remarks>
-    internal readonly record struct Target(string Key, string Name, float X, float Y, bool Generic = false, bool Boss = false);
+    internal readonly record struct Target(string Key, string Name, float X, float Y, bool Generic = false, bool Boss = false)
+    {
+        /// <summary>For a listed exit: what its door position is learned from (see <see cref="DoorOffsets"/>).</summary>
+        internal DoorOffsets.Anchor? Anchor { get; init; }
+    }
 
     private const string BossName = "Boss";
     private const float MergeDistance = 1000f;
@@ -51,6 +55,7 @@ internal static class TileExits
         var radar = ListFor(areaId);
         var targets = new List<Target>();
         var namedPaths = new HashSet<string>(StringComparer.Ordinal);
+        var arena = new List<(string Key, float X, float Y)>();
 
         foreach (var tile in tiles)
         {
@@ -60,13 +65,37 @@ internal static class TileExits
             var key = $"karo:{tile.Key}@{tile.TileX},{tile.TileY}";
             if (LooksLikeExit(tile.Path, name))
             {
-                targets.Add(new Target(key, name.Trim(), x, y));
+                // the whole structure the listed tile belongs to; its middle gives the direction the doorway runs
+                var structure = Clusters(tiles.Where(t => t.Path == tile.Path).ToList())
+                    .First(c => c.Any(t => t.TileX == tile.TileX && t.TileY == tile.TileY));
+                var anchor = new DoorOffsets.Anchor(
+                    tile.Key, x, y, structure.Average(t => TileReader.Center(t).X), structure.Average(t => TileReader.Center(t).Y));
+                var (doorX, doorY) = DoorOffsets.Estimate(anchor);
+                targets.Add(new Target(key, name.Trim(), doorX, doorY) { Anchor = anchor });
                 namedPaths.Add(tile.Path);
             }
             else if (LooksLikeBoss(tile.Path, name))
             {
-                targets.Add(new Target(key, BossName, x, y, Boss: true));
+                arena.Add((key, x, y));
             }
+        }
+
+        // An arena is many listed tiles: one target at their middle, not at whichever tile came first.
+        while (arena.Count > 0)
+        {
+            var near = new List<(string Key, float X, float Y)> { arena[0] };
+            arena.RemoveAt(0);
+            for (var i = 0; i < near.Count; i++)
+            {
+                for (var j = arena.Count - 1; j >= 0; j--)
+                {
+                    if (Distance(near[i].X, near[i].Y, arena[j].X, arena[j].Y) >= MergeDistance) { continue; }
+                    near.Add(arena[j]);
+                    arena.RemoveAt(j);
+                }
+            }
+
+            targets.Add(new Target(near[0].Key, BossName, near.Average(t => t.X), near.Average(t => t.Y), Boss: true));
         }
 
         foreach (var group in tiles.Where(t => IsGenericExit(t.Path) && !namedPaths.Contains(t.Path)).GroupBy(t => t.Path))
@@ -89,6 +118,22 @@ internal static class TileExits
         }
 
         return merged;
+    }
+
+    /// <summary>
+    ///     Some list entries name a path tile rather than a door ("To Devourer"), and an area can hold that tile in
+    ///     two places: two routes to "the same thing". The way on lies away from where the area was entered, so only
+    ///     the copy farthest from there is kept. Real doors (transition, entrance, stairs) may well come in several.
+    /// </summary>
+    internal static List<Target> OneSignpost(List<Target> targets, float enteredX, float enteredY)
+    {
+        static bool Signpost(Target t) => !t.Boss && !t.Generic && t.Anchor is { } a && !IsGenericExit(a.Key);
+
+        var keep = targets.Where(Signpost).GroupBy(t => t.Name, StringComparer.Ordinal)
+            .Select(g => g.OrderByDescending(t => Distance(t.X, t.Y, enteredX, enteredY)).First().Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return targets.Where(t => !Signpost(t) || keep.Contains(t.Key)).ToList();
     }
 
     /// <summary>Bellekteki kapi varliklari: yakin bir karo cikisi varsa onun konumunu duzeltir, yoksa ekler.</summary>
@@ -115,6 +160,13 @@ internal static class TileExits
                 result[nearest] = t.Generic
                     ? t with { X = e.X, Y = e.Y, Name = e.Name, Generic = false }
                     : t with { X = e.X, Y = e.Y };
+
+                // Keep the real position after walking away again, and for the next area with this doorway.
+                if (nearest < fromTiles.Count && !t.Generic)
+                {
+                    fromTiles[nearest] = result[nearest];
+                    if (t.Anchor is { } anchor) { DoorOffsets.Learn(anchor, e.X, e.Y); }
+                }
             }
             else
             {

@@ -303,24 +303,37 @@ internal partial class SettingsWindow : Window
             this.settings.Thickness = (int)v;
             this.apply();
         });
-        this.Opacity_.Content = new NumberBox(OverlaySettings.MinOpacity, 100, 5, this.settings.Opacity, v =>
+        // Every row that has an opacity has its own on/off switch in front; off greys its bar.
+        void OpacityRow(string name, bool on, Action<bool> set, int min, int percent, Action<int> fade)
         {
-            this.settings.Opacity = (int)v;
-            this.apply();
-        });
-
-        string[] marks = { "Exit paths", "Edge markers", "Monster icons", "Map icons", "Player marker" }; // in the order of Mark
-        for (var i = 0; i < marks.Length; i++)
-        {
-            var mark = i;
-            var row = new StackPanel { Style = (Style)this.FindResource("Row") };
-            row.Children.Add(new TextBlock { Text = marks[i], Style = (Style)this.FindResource("RowLabel") });
-            row.Children.Add(new NumberBox(BarStyle.MinOpacity, 100, 5, this.settings.MarkOpacity[mark], v =>
+            var bar = new SliderBox(min, 100, percent, v => { fade(v); this.apply(); });
+            var box = new CheckBox { Content = name, IsChecked = on, Width = 128, VerticalAlignment = VerticalAlignment.Center };
+            void Grey() => (bar.IsEnabled, bar.Opacity) = (box.IsChecked == true, box.IsChecked == true ? 1 : 0.4);
+            box.Click += (_, _) =>
             {
-                this.settings.MarkOpacity[mark] = (int)v;
+                set(box.IsChecked == true);
+                Grey();
                 this.apply();
-            }));
+            };
+            Grey();
+
+            var row = new StackPanel { Style = (Style)this.FindResource("Row") };
+            row.Margin = new Thickness(0, 0, 0, 2); // seven of these have to fit
+            row.Children.Add(box);
+            row.Children.Add(bar);
             this.Opacities.Children.Add(row);
+        }
+
+        OpacityRow("Map lines", this.settings.MapLines, v => this.settings.MapLines = v,
+            OverlaySettings.MinOpacity, this.settings.Opacity, v => this.settings.Opacity = v);
+
+        string[] marks = { "Exit lines", "Edge markers", "Monster icons", "Map icons", "Player marker", "Exit icons" }; // in the order of Mark
+        foreach (var mark in new[] { 0, 5, 1, 2, 3, 4 }) // exit icons listed under exit lines
+        {
+            var edge = mark == (int)Mark.Edge; // the edge markers' switch is the setting that already existed
+            OpacityRow(marks[mark], edge ? this.settings.EdgeIndicators : this.settings.MarkShown[mark],
+                v => { if (edge) { this.settings.EdgeIndicators = v; } else { this.settings.MarkShown[mark] = v; } },
+                BarStyle.MinOpacity, this.settings.MarkOpacity[mark], v => this.settings.MarkOpacity[mark] = v);
         }
 
         for (var i = 0; i < OverlayForm.RarityNames.Length; i++)
@@ -350,6 +363,7 @@ internal partial class SettingsWindow : Window
             };
 
             var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+            row.Margin = new Thickness(0, 0, 0, 2); // seven of these have to fit
             row.Children.Add(box);
             row.Children.Add(size);
             this.Monsters.Children.Add(row);
@@ -357,23 +371,43 @@ internal partial class SettingsWindow : Window
 
         this.KeyBox(this.FlipKey, this.settings.FlipKey, k => { this.settings.FlipKey = k; this.apply(); }, allowMouse: true);
         this.KeyBox(this.MenuKey, this.settings.MenuKey, k => this.settings.MenuKey = k, allowMouse: false);
-        this.Arrows.IsChecked = this.settings.EdgeIndicators;
-        this.Arrows.Click += (_, _) =>
-        {
-            this.settings.EdgeIndicators = this.Arrows.IsChecked == true;
-            this.apply();
-        };
         this.Bars.IsChecked = this.settings.EnemyHealthBars;
         this.Bars.Click += (_, _) =>
         {
             this.settings.EnemyHealthBars = this.Bars.IsChecked == true;
             this.apply();
         };
+        this.HealthNumbers.IsChecked = this.settings.HealthNumbers;
+        this.HealthNumbers.Click += (_, _) =>
+        {
+            this.settings.HealthNumbers = this.HealthNumbers.IsChecked == true;
+            this.apply();
+        };
         this.BuildBarCards();
+        this.BuildAlerts();
+        this.BuildLocal();
+        this.MarkersOnScreen.IsChecked = this.settings.MarkersOnScreen;
+        this.MarkersOnScreen.Click += (_, _) =>
+        {
+            this.settings.MarkersOnScreen = this.MarkersOnScreen.IsChecked == true;
+            this.apply();
+        };
         this.ArrowsNeedMap.IsChecked = this.settings.IndicatorsNeedMap;
         this.ArrowsNeedMap.Click += (_, _) =>
         {
             this.settings.IndicatorsNeedMap = this.ArrowsNeedMap.IsChecked == true;
+            this.apply();
+        };
+        this.GroundPaths.IsChecked = this.settings.GroundPaths;
+        this.GroundPaths.Click += (_, _) =>
+        {
+            this.settings.GroundPaths = this.GroundPaths.IsChecked == true;
+            this.apply();
+        };
+        this.Dangers.IsChecked = this.settings.DangerRings;
+        this.Dangers.Click += (_, _) =>
+        {
+            this.settings.DangerRings = this.Dangers.IsChecked == true;
             this.apply();
         };
         this.Minimap.IsChecked = this.settings.Minimap;
@@ -382,7 +416,7 @@ internal partial class SettingsWindow : Window
             this.settings.Minimap = this.Minimap.IsChecked == true;
             this.apply();
         };
-        this.MinimapFade.Content = new NumberBox(5, 100, 5, this.settings.MinimapOpacity, v =>
+        this.MinimapFade.Content = new SliderBox(5, 100, this.settings.MinimapOpacity, v =>
         {
             this.settings.MinimapOpacity = (int)v;
             this.apply();
@@ -439,10 +473,48 @@ internal partial class SettingsWindow : Window
 
             Number(2, BarStyle.MinSize, BarStyle.MaxSize, 10, style.Width, v => style.Width = v);
             Number(3, BarStyle.MinSize, BarStyle.MaxSize, 10, style.Height, v => style.Height = v);
-            Number(4, BarStyle.MinOpacity, 100, 5, style.Opacity, v => style.Opacity = v);
+            Place(new SliderBox(BarStyle.MinOpacity, 100, style.Opacity, v => { style.Opacity = v; this.apply(); }, width: 66), row, 4);
             Number(5, -BarStyle.MaxOffset, BarStyle.MaxOffset, 1, style.OffsetX, v => style.OffsetX = v);
             Number(6, -BarStyle.MaxOffset, BarStyle.MaxOffset, 1, style.OffsetY, v => style.OffsetY = v);
         }
+    }
+
+    // Hooks for code kept outside the repository (the Local folder); they do nothing without it.
+    partial void BuildLocal();
+
+    partial void RefreshLocal();
+
+    private void BuildAlerts()
+    {
+        foreach (var (name, alert) in new[] { ("Low life", this.settings.LifeAlert), ("Low mana", this.settings.ManaAlert) })
+        {
+            var row = new StackPanel { Style = (Style)this.FindResource("Row") };
+
+            var on = new CheckBox { Content = name, Width = 100, IsChecked = alert.On };
+            on.Click += (_, _) => { alert.On = on.IsChecked == true; this.apply(); };
+            row.Children.Add(on);
+
+            var below = new TextBlock { Text = "below", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            below.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            row.Children.Add(below);
+            row.Children.Add(new NumberBox(1, 100_000, 5, alert.Value, v => { alert.Value = (int)v; this.apply(); }));
+
+            var unit = new System.Windows.Controls.ComboBox { Width = 110, MinHeight = 24, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(8, 0, 0, 0) };
+            unit.Items.Add("percent");
+            unit.Items.Add("points");
+            unit.SelectedIndex = alert.Percent ? 0 : 1;
+            unit.SelectionChanged += (_, _) => { alert.Percent = unit.SelectedIndex == 0; this.apply(); };
+            row.Children.Add(unit);
+
+            this.AlertRows.Children.Add(row);
+        }
+
+        this.AlertSoundBox.IsChecked = this.settings.AlertSound;
+        this.AlertSoundBox.Click += (_, _) =>
+        {
+            this.settings.AlertSound = this.AlertSoundBox.IsChecked == true;
+            this.apply();
+        };
     }
 
     private void LineColorClick(object sender, RoutedEventArgs e) =>
@@ -456,6 +528,10 @@ internal partial class SettingsWindow : Window
 
     private void UpdateStatus()
     {
+        this.RefreshLocal();
+        var v = this.overlay.Vitals;
+        this.VitalsNow.Text = v.LifeMax > 0 ? $"Now: life {v.Life} / {v.LifeMax}, mana {v.Mana} / {v.ManaMax}" : "Now: not in an area yet";
+
         this.LootStatus.Text = LootPrices.Status;
         if (this.WatchName.Items.Count == 0 && LootPrices.UniqueNames() is { Length: > 0 } names)
         {
@@ -822,6 +898,40 @@ internal partial class SettingsWindow : Window
     private void SupportClick(object sender, RoutedEventArgs e) => SupportLink.Open();
 
     /// <summary>Number field with minus and plus buttons; typing and the mouse wheel work too.</summary>
+    /// <summary>A drag bar with its value beside it, for percentages. The wheel moves it in steps of five.</summary>
+    private sealed class SliderBox : StackPanel
+    {
+        internal SliderBox(int min, int max, int start, Action<int> changed, double width = 120)
+        {
+            this.Orientation = System.Windows.Controls.Orientation.Horizontal;
+            var slider = new System.Windows.Controls.Slider
+            {
+                Minimum = min, Maximum = max, Value = Math.Clamp(start, min, max), Width = width,
+                SmallChange = 1, LargeChange = 5, IsSnapToTickEnabled = true, TickFrequency = 1,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var text = new TextBlock
+            {
+                Text = $"{slider.Value:0}", Width = 28, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+
+            slider.ValueChanged += (_, e) =>
+            {
+                text.Text = $"{e.NewValue:0}";
+                changed((int)e.NewValue);
+            };
+            this.MouseWheel += (_, e) =>
+            {
+                slider.Value += e.Delta > 0 ? 5 : -5;
+                e.Handled = true;
+            };
+
+            this.Children.Add(slider);
+            this.Children.Add(text);
+        }
+    }
+
     private sealed class NumberBox : StackPanel
     {
         private readonly TextBox text = new() { Width = 42, TextAlignment = TextAlignment.Center };

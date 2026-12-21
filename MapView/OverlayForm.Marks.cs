@@ -1,7 +1,7 @@
 namespace Poe2Map;
 
 /// <summary>What has its own opacity besides the map lines and the health bars.</summary>
-internal enum Mark { Paths, Edge, Monsters, Mechanics, Player }
+internal enum Mark { Paths, Edge, Monsters, Mechanics, Player, ExitIcons }
 
 /// <summary>
 ///     Exit paths, monster dots, mechanic markers and screen-edge indicators are drawn on their own layer
@@ -10,7 +10,7 @@ internal enum Mark { Paths, Edge, Monsters, Mechanics, Player }
 internal sealed partial class OverlayForm
 {
     /// <summary>Percent, indexed by <see cref="Mark"/>.</summary>
-    internal int[] MarkOpacity = { 100, 100, 100, 100, 100 };
+    internal int[] MarkOpacity = { 100, 100, 100, 100, 100, 100 };
 
     private OverlayLayer? markLayer;
     private bool marksShown;

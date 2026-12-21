@@ -121,7 +121,7 @@ internal sealed partial class OverlayForm
             }
 
             var at = Screen(target.Exit.X, target.Exit.Y);
-            using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.Paths));
+            using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.ExitIcons));
             g.FillRectangle(brush, at.X - 3, at.Y - 3, 6, 6);
         }
 
@@ -153,6 +153,7 @@ internal sealed partial class OverlayForm
 
         void Diamond(string id, PointF at)
         {
+            if (GameShowsIcon(id)) { return; }
             var rgb = MechanicIcons.Rgb(id);
             const float r = 4.5f;
             using var fill = new SolidBrush(this.Faded(Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF), Mark.Mechanics));

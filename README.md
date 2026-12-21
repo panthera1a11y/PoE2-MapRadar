@@ -20,26 +20,47 @@
 
 ## 🆕 What this fork changes
 
+### On the map
+
 | | |
 |---|---|
 | **Follows the game's map** | The large radar shows only while the game has focus and its large map is open, follows arrow-key panning, and hides behind game windows and loading screens. |
-| **Closer alignment** | Map lines sit on the game's own, with antialiasing and a steady player marker. |
-| **Health bars** | Drawn over every enemy, map open or closed, styled like the game's. Colour, size, opacity and position per rarity. |
+| **Closer alignment** | Map lines sit on the game's own, with antialiasing and a steady player marker. Redraws are timed to the game's own frames. |
 | **Minimap** | Optionally draws the map, exits, monsters and mechanics on the game's minimap as well. |
-| **Edge markers** | Off-screen exits, mechanics and unique monsters are pointed to from the screen edge. |
-| **Opacity per layer** | Separate values for map lines, exit paths, edge markers, monster icons, map icons and the player marker. |
+| **Real names** | Quest objects, people and glyphs are labelled by their own names, without covering the game's icons. Characters who are not there (a town keeps a copy for every stage of the story) are left out. |
+| **Better exits** | Doors are named after the area they lead to and remembered once seen. Boss arenas are marked at their middle and follow the boss. Duplicate paths to the same place are merged. |
+
+### In the world, with the map closed
+
+| | |
+|---|---|
+| **Paths on the ground** | Optional dashed lines along the floor to exits and bosses. |
+| **Edge markers** | Off-screen exits, quest objects, mechanics and unique monsters are pointed to from the screen edge. Once something is on screen, a name and small arrow mark it instead (can be turned off). |
+| **Health bars** | Drawn over every enemy, styled like the game's. Colour, size, opacity and position per rarity. |
+| **Health numbers** | Health left and in full inside the bar, once an enemy is hurt; always for unique enemies. |
+| **Low life and mana warning** | A glow at the screen edges, with an optional sound. Nothing is pressed for you. |
+| **Boss attack warnings** | *Experimental.* Marks where a unique enemy's attack is aimed. Shapes and sizes are estimates, and some attacks land elsewhere. |
+
+### Settings
+
+| | |
+|---|---|
 | **New settings window** | Compact WPF window with dark and light themes. |
+| **Per-layer switches and opacity** | Map lines, exit lines, exit icons, edge markers, monster icons, map icons and the player marker can each be turned off or faded. |
+| **Saved between versions** | Settings live in `%LOCALAPPDATA%\poe2-map`, outside the program folder. |
 
 ## ✨ Also included (from the original)
 
 - 🗺️ **Whole map on entry**, explored and unexplored.
 - 👹 **Monsters by rarity**, each switchable and resizable.
-- 🚪 **Exit paths** with names, including boss arenas.
+- 🚪 **Exit paths**, including boss arenas.
 - 🧭 **Atlas tools**: biome colours, search, routes to several maps, map alerts.
 - 💰 **Loot prices** from [poe.ninja](https://poe.ninja).
 - ✨ **League mechanics** marked on the radar, and Conquerors of Wraeclast support.
 
 ## 📸 Screenshots
+
+<sub>Some settings pages have gained options since these were taken.</sub>
 
 | Radar | Health bars |
 |---|---|
@@ -79,6 +100,8 @@ dotnet publish MapOverlay/MapOverlay.csproj -c Release -r win-x64 --self-contain
 4. Press **Insert** to show the settings panel, and **Insert** again to hide it. Press **F9** to hide or show the radar.
 
 To use the custom health bars, turn the game's own off in its options.
+
+A program left running from before an update keeps the old version until restarted: choose **Restart** from the tray icon.
 
 ## 📦 Repository layout
 

@@ -23,7 +23,7 @@ namespace Poe2Map;
 /// </summary>
 internal sealed partial class OverlayForm
 {
-    private const int MonsterRefreshMs = 250;
+    private const int MonsterRefreshMs = 150; // volatiles only last about a second
 
     /// <summary>Simge capi (piksel): ayar panelinin sinirlari ve varsayilani.</summary>
     internal const int MinIconSize = 2;
@@ -139,6 +139,8 @@ internal sealed partial class OverlayForm
             var found = new List<(ulong, int)>(64);
             var seen = new HashSet<(uint, ulong)>();
             var lives = new Dictionary<ulong, ulong>();
+            var threats = new List<ulong>();
+            var strong = new List<(ulong, ulong)>();
 
             lock (this.entityCache)
             {
@@ -153,7 +155,10 @@ internal sealed partial class OverlayForm
                     {
                         info = EntityReader.ReadInfo(h, entity);
                         this.entityCache[key] = info;
+                        if (info is not null) { this.NoteGroundEffect(h, info); }
                     }
+
+                    if (info is not null && IsVolatile(info.Path) && info.Components.TryGetValue("Render", out var orb)) { threats.Add(orb); }
 
                     if (info is { IsMonster: true } &&
                         EntityReader.TryReadMonster(h, entity, info, out var monster) &&
@@ -162,6 +167,7 @@ internal sealed partial class OverlayForm
                         // A hidden rarity gets no dot (PaintMonsters skips it) but still gets a health bar.
                         found.Add((render, monster.Rarity));
                         if (info.Components.TryGetValue("Life", out var life)) { lives[render] = life; }
+                        if (monster.Rarity == 3 && info.Components.TryGetValue("Actor", out var actor)) { strong.Add((render, actor)); }
                     }
                 }
 
@@ -177,6 +183,8 @@ internal sealed partial class OverlayForm
 
             // Yuksek nadirlik en son cizilsin: ust uste binen noktalarda rare / unique ustte kalsin.
             this.monsterLife = lives;
+            this.dangers = strong.Count > 0 ? threats.ToArray() : Array.Empty<ulong>(); // a boss's volatiles only
+            this.attackers = strong.ToArray();
             this.trackedMonsters = found.OrderBy(m => m.Item2).ToArray();
         }
         catch (Exception ex)

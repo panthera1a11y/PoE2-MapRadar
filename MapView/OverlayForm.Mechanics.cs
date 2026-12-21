@@ -160,6 +160,7 @@ internal sealed partial class OverlayForm
 
                         seen.Add(name);
                         if (!enabled(name)) { continue; }
+                        if (info.Path.Contains("/NPC/", StringComparison.Ordinal) && !EntityReader.Targetable(h, info)) { continue; }
 
                         // Kullanilmis: simge adi bitmis hale donduyse ya da shrine alindiysa haritadan siliniyor.
                         var taken = info.Components.TryGetValue("Shrine", out var shrine) && MechanicIcons.ShrineTaken(h, shrine);
@@ -174,8 +175,11 @@ internal sealed partial class OverlayForm
                         if (IsLeagueIcon(name) && IsSupplyChestPath(info.Path)) { this.NoteSupplyChestNow(h, render, RitualState(h, info) is > 0); }
                         if (MechanicIcons.LooksUsed(name) || taken) { continue; }
 
-                        // Shrine: gorunen ad ("Meteoric Shrine"); okunamazsa "Shrine".
-                        var label = name.StartsWith("Shrine", StringComparison.OrdinalIgnoreCase) && MechanicIcons.ReadDisplayName(h, render) is { } shown
+                        // Quest objects, people and shrines go by their own name ("Runic Seal", "Una", "Meteoric Shrine")
+                        // where the game holds one; the icon's kind ("QuestObject", "NPC") says little.
+                        var named = name.StartsWith("Shrine", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Quest", StringComparison.OrdinalIgnoreCase) ||
+                                    name.StartsWith("NPC", StringComparison.OrdinalIgnoreCase) || name.StartsWith("StoryGlyph", StringComparison.OrdinalIgnoreCase);
+                        var label = named && MechanicIcons.ReadDisplayName(h, render) is { } shown
                             ? shown
                             : MechanicIcons.Label(name);
                         if (name.StartsWith("RitualRune", StringComparison.OrdinalIgnoreCase))
@@ -206,6 +210,8 @@ internal sealed partial class OverlayForm
                     if (found.TryGetValue(altar, out var entry)) { found[altar] = (entry.Id, learned); }
                 }
             }
+
+            MergeTwins(h, found);
 
             // Birakilan / kullanilan nesne listeden dusebilir: yakindayken kaybolanlar gunluge yaziliyor.
             foreach (var gone in this.previousMechanics.Where(r => !found.ContainsKey(r) && !this.doneAltars.Contains(r)))
@@ -244,6 +250,29 @@ internal sealed partial class OverlayForm
          info.Path.EndsWith("/ExpeditionMarker", StringComparison.Ordinal) ||
          info.Path.Contains(RitualFolder, StringComparison.Ordinal) ||
          IsSupplyChestPath(info.Path));
+
+    /// <summary>
+    ///     The game can keep two objects for one person ("The Hooded One" in the tree and beside it). The same name
+    ///     close by is one person; a different name, or the same far away, stays.
+    /// </summary>
+    private static void MergeTwins(IntPtr h, Dictionary<ulong, (string Id, string Label)> found)
+    {
+        var near = 40 * PlayerPos.UnitsPerCell;
+        var kept = new List<(string Label, float X, float Y)>();
+        var buffer = new byte[8];
+        foreach (var (render, entry) in found.Where(p => p.Value.Id.StartsWith("NPC", StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Key).ToList())
+        {
+            if (!EntityReader.Read(h, render + EntityReader.RenderPosition, buffer)) { continue; }
+            var x = BitConverter.ToSingle(buffer, 0);
+            var y = BitConverter.ToSingle(buffer, 4);
+            if (kept.Any(k => k.Label == entry.Label && Math.Abs(k.X - x) < near && Math.Abs(k.Y - y) < near)) { found.Remove(render); }
+            else { kept.Add((entry.Label, x, y)); }
+        }
+    }
+
+    /// <summary>Quest objects, people, glyphs, waypoints and checkpoints: the game's map already has an icon for them.</summary>
+    private static bool GameShowsIcon(string id) =>
+        new[] { "Quest", "NPC", "StoryGlyph", "Waypoint", "Checkpoint" }.Any(kind => id.StartsWith(kind, StringComparison.OrdinalIgnoreCase));
 
     private void PaintMechanics(Graphics g, Matrix transform)
     {
@@ -299,10 +328,13 @@ internal sealed partial class OverlayForm
             const float r = 9f;
             var diamond = new[] { new PointF(p.X, p.Y - r), new PointF(p.X + r, p.Y), new PointF(p.X, p.Y + r), new PointF(p.X - r, p.Y) };
             using var fill = new SolidBrush(this.Faded(color, Mark.Mechanics));
-            this.Touch(p.X - r - 2, p.Y - r - 2, (2 * r) + 4, (2 * r) + 4);
-            g.FillPolygon(fill, diamond);
-            using var outline = new Pen(this.Faded(Color.FromArgb(20, 20, 20), Mark.Mechanics), 2f);
-            g.DrawPolygon(outline, diamond);
+            if (!GameShowsIcon(ids[i])) // only the name over those: the diamond would cover the game's own icon
+            {
+                this.Touch(p.X - r - 2, p.Y - r - 2, (2 * r) + 4, (2 * r) + 4);
+                g.FillPolygon(fill, diamond);
+                using var outline = new Pen(this.Faded(Color.FromArgb(20, 20, 20), Mark.Mechanics), 2f);
+                g.DrawPolygon(outline, diamond);
+            }
 
             var text = labels[i];
             var size = g.MeasureString(text, MechanicFont);

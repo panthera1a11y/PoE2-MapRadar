@@ -48,6 +48,10 @@
     <Compile Include="..\MapView\OverlayForm.HealthBars.cs" Link="Shared\OverlayForm.HealthBars.cs" />
     <Compile Include="..\MapView\OverlayForm.Marks.cs" Link="Shared\OverlayForm.Marks.cs" />
     <Compile Include="..\MapView\OverlayForm.Minimap.cs" Link="Shared\OverlayForm.Minimap.cs" />
+    <Compile Include="..\MapView\OverlayForm.Vitals.cs" Link="Shared\OverlayForm.Vitals.cs" />
+    <Compile Include="..\MapView\OverlayForm.Dangers.cs" Link="Shared\OverlayForm.Dangers.cs" />
+    <!-- Private additions, not in the repository; the build works without the folder. -->
+    <Compile Include="..\Local\*.cs" Link="Local\%(Filename)%(Extension)" Condition="Exists('..\Local')" />
     <Compile Include="..\MapView\OverlayForm.Monsters.cs" Link="Shared\OverlayForm.Monsters.cs" />
     <Compile Include="..\MapView\OverlayForm.Focus.cs" Link="Shared\OverlayForm.Focus.cs" />
     <Compile Include="..\MapView\OverlayForm.Paths.cs" Link="Shared\OverlayForm.Paths.cs" />
@@ -55,6 +59,7 @@
     <Compile Include="..\MapScan\FlowField.cs" Link="Shared\FlowField.cs" />
     <Compile Include="..\MapScan\TileReader.cs" Link="Shared\TileReader.cs" />
     <Compile Include="..\MapScan\TileExits.cs" Link="Shared\TileExits.cs" />
+    <Compile Include="..\MapScan\DoorOffsets.cs" Link="Shared\DoorOffsets.cs" />
     <Compile Include="..\MapScan\GameLog.cs" Link="Shared\GameLog.cs" />
     <Compile Include="..\MapView\OverlayForm.Atlas.cs" Link="Shared\OverlayForm.Atlas.cs" />
     <Compile Include="..\MapView\OverlayForm.AtlasTargets.cs" Link="Shared\OverlayForm.AtlasTargets.cs" />

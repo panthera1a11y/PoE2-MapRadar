@@ -127,12 +127,21 @@ internal sealed partial class OverlayContext : ApplicationContext
         this.overlay.SetStyle(true, this.settings.LineColor, this.settings.Thickness);
         this.overlay.Opacity = this.settings.Opacity / 100.0;
         this.overlay.EdgeIndicators = this.settings.EdgeIndicators;
-        this.overlay.MarkOpacity = this.settings.MarkOpacity;
+        this.overlay.MarkersOnScreen = this.settings.MarkersOnScreen;
+        // a layer that is switched off is drawn fully transparent (the edge markers have their own switch)
+        this.overlay.MarkOpacity = this.settings.MarkOpacity.Select((o, i) => i == 1 || this.settings.MarkShown[i] ? o : 0).ToArray();
+        this.overlay.ShowMapLines = this.settings.MapLines;
         this.overlay.EnemyHealthBars = this.settings.EnemyHealthBars;
+        this.overlay.HealthNumbers = this.settings.HealthNumbers;
         this.overlay.HealthBarStyles = this.settings.BarStyles;
         this.overlay.OnMinimap = this.settings.Minimap;
+        this.overlay.LifeAlert = this.settings.LifeAlert;
+        this.overlay.ManaAlert = this.settings.ManaAlert;
+        this.overlay.AlertSound = this.settings.AlertSound;
         this.overlay.MinimapOpacity = this.settings.MinimapOpacity;
         this.overlay.IndicatorsNeedMap = this.settings.IndicatorsNeedMap;
+        this.overlay.GroundPaths = this.settings.GroundPaths;
+        this.overlay.DangerRings = this.settings.DangerRings;
         this.overlay.SetMonsterStyle(this.settings.MonsterVisible, this.settings.MonsterSize);
         this.overlay.SetHiddenPaths(this.settings.HiddenPaths);
         this.overlay.FlipKey = this.settings.FlipKey;

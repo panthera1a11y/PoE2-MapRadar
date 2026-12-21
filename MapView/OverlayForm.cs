@@ -807,6 +807,9 @@ internal sealed partial class OverlayForm : Form
         }
     }
 
+    /// <summary>The outline of the area on the large map; the paths and icons do not depend on it.</summary>
+    internal bool ShowMapLines = true;
+
     private bool PaintNotice(PaintEventArgs e)
     {
         if (!this.NoticeShowing) { return false; }
@@ -822,6 +825,8 @@ internal sealed partial class OverlayForm : Form
     /// <summary>Haritayi cizer; cizecek bir sey yoksa pencereyi siyaha (saydam) boyayip false doner.</summary>
     private bool PaintOverlay(PaintEventArgs e)
     {
+        this.lineEnds.Clear();
+
         if (this.terrain is null || this.Player is not { } p)
         {
             e.Graphics.Clear(Color.Black);
@@ -831,10 +836,13 @@ internal sealed partial class OverlayForm : Form
         if (this.HideWhenMapClosed && !this.mapOpen)
         {
             e.Graphics.Clear(Color.Black);
-            if (this.IndicatorsNeedMap || this.panelCovers) { return false; }
+            var orbs = !this.IndicatorsNeedMap && !this.panelCovers;
+            if (!orbs && !this.ShowGroundPaths && !this.ShowDangers) { return false; }
 
             using var edge = this.BeginMarks();
-            var any = this.PaintIndicators(edge, p); // OverlayForm.Indicators.cs
+            var any = this.PaintGroundPaths(edge, p); // OverlayForm.Paths.cs
+            any |= this.PaintDangers(edge, p); // OverlayForm.Dangers.cs
+            if (orbs) { any |= this.PaintIndicators(edge, p); } // OverlayForm.Indicators.cs
             if (any) { this.EndMarks(edge); }
             return any;
         }
@@ -883,7 +891,9 @@ internal sealed partial class OverlayForm : Form
         // Zemin onbellekten (OverlayForm.TerrainCache.cs); donen matrisin otelemesi tam piksele
         // yuvarlanmis, geri kalan her sey de onunla cizilsin ki zeminle ayni yere otursun.
         var t = PaintProfile.Now;
-        var drawn = this.DrawTerrain(e.Graphics, m);
+        var drawn = m;
+        if (this.ShowMapLines) { drawn = this.DrawTerrain(e.Graphics, m); }
+        else { e.Graphics.Clear(Color.Black); }
         if (!ReferenceEquals(drawn, m)) { m.Dispose(); }
         using var used = drawn;
         m = drawn;
@@ -937,6 +947,7 @@ internal sealed partial class OverlayForm : Form
         marks.DrawLine(pen, playerAt.X, playerAt.Y - 14, playerAt.X, playerAt.Y - 4);
         marks.DrawLine(pen, playerAt.X, playerAt.Y + 4, playerAt.X, playerAt.Y + 14);
         marks.PixelOffsetMode = PixelOffsetMode.Default;
+        this.PaintDangers(marks, p);
         this.PaintIndicators(marks, p);
         this.EndMarks(marks);
         return true;

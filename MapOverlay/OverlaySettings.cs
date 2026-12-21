@@ -31,18 +31,34 @@ internal sealed partial class OverlaySettings
     internal int Opacity { get; set; } = 100;
 
     /// <summary>"opaklik_yol ... = 100": opacity per <see cref="Mark"/>. Not set yet: the same as the map's.</summary>
-    internal int[] MarkOpacity { get; } = { -1, -1, -1, -1, -1 };
+    internal int[] MarkOpacity { get; } = { -1, -1, -1, -1, -1, -1 };
 
-    private static readonly string[] MarkKeys = { "opaklik_yol", "opaklik_isaret", "opaklik_canavar", "opaklik_mekanik", "opaklik_oyuncu" };
+    /// <summary>"goster_..." = acik / kapali: each layer on or off, and "goster_harita" for the map lines.</summary>
+    internal bool[] MarkShown { get; } = { true, true, true, true, true, true };
+    internal bool MapLines { get; set; } = true;
+    private static readonly string[] ShownKeys = { "goster_yol", "goster_isaret", "goster_canavar", "goster_mekanik", "goster_oyuncu", "goster_cikis" };
+
+    private static readonly string[] MarkKeys = { "opaklik_yol", "opaklik_isaret", "opaklik_canavar", "opaklik_mekanik", "opaklik_oyuncu", "opaklik_cikis" };
 
     /// <summary>"oklar = acik / kapali": screen-edge indicators for exits, mechanics and unique monsters.</summary>
     internal bool EdgeIndicators { get; set; } = true;
 
+    /// <summary>"oklar_ekranda_2 = acik / kapali": markers over things already on screen.</summary>
+    internal bool MarkersOnScreen { get; set; } = true;
+
     /// <summary>"saglik = acik / kapali": health bars over enemies still at full health.</summary>
     internal bool EnemyHealthBars { get; set; } = true;
 
+    /// <summary>"saglik_sayi = acik / kapali": health left and in full over each enemy's bar.</summary>
+    internal bool HealthNumbers { get; set; } = true;
+
     /// <summary>"bar_normal = acik #AD231C 100 100 100 0 0": shown, fill colour, width %, height %, opacity %, right, up.</summary>
     internal BarStyle[] BarStyles { get; } = { new(), new(), new(), new() };
+
+    /// <summary>"warn_life / warn_mana = on|off percent|value number", "warn_sound = on|off".</summary>
+    internal VitalAlert LifeAlert { get; } = new();
+    internal VitalAlert ManaAlert { get; } = new() { Value = 20 };
+    internal bool AlertSound { get; set; } = true;
 
     /// <summary>"oklar_harita = acik / kapali": only while the game's map is open.</summary>
 
@@ -50,6 +66,12 @@ internal sealed partial class OverlaySettings
     internal bool Minimap { get; set; }
     internal int MinimapOpacity { get; set; } = 60;
     internal bool IndicatorsNeedMap { get; set; } = true;
+
+    /// <summary>"yol_zemin = acik / kapali": routes to exits and bosses drawn in the game view while the map is closed.</summary>
+    internal bool GroundPaths { get; set; }
+
+    /// <summary>"tehlike_2 = acik / kapali": warnings for boss attacks and their volatiles.</summary>
+    internal bool DangerRings { get; set; } = true;
 
     /// <summary>"guncelleme = acik / kapali": acilista GitHub'da yeni surum var mi diye bakilsin mi (OverlayContext.Update.cs).</summary>
     internal bool CheckUpdates { get; set; } = true;
@@ -106,6 +128,9 @@ internal sealed partial class OverlaySettings
                     case "oklar":
                         settings.EdgeIndicators = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
                         break;
+                    case "saglik_sayi":
+                        settings.HealthNumbers = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
                     case "saglik":
                         settings.EnemyHealthBars = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
                         break;
@@ -115,14 +140,38 @@ internal sealed partial class OverlaySettings
                     case "minimap_opaklik" when int.TryParse(value, out var faint):
                         settings.MinimapOpacity = Math.Clamp(faint, 5, 100);
                         break;
+                    case "oklar_ekranda_2":
+                        settings.MarkersOnScreen = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
                     case "oklar_harita":
                         settings.IndicatorsNeedMap = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "yol_zemin":
+                        settings.GroundPaths = value.Equals("acik", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "tehlike_2": // renamed so that the old "on" default is not carried over
+                        settings.DangerRings = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "goster_harita":
+                        settings.MapLines = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case var layer when Array.IndexOf(ShownKeys, layer) is var shown and >= 0:
+                        settings.MarkShown[shown] = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
                         break;
                     case "guncelleme":
                         settings.CheckUpdates = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
                         break;
                     case "kalinlik" when int.TryParse(value, out var t):
                         settings.Thickness = Math.Clamp(t, 1, OverlayForm.MaxThickness);
+                        break;
+                    case "warn_life":
+                        ReadAlert(settings.LifeAlert, value);
+                        break;
+                    case "warn_mana":
+                        ReadAlert(settings.ManaAlert, value);
+                        break;
+                    case "warn_sound":
+                        settings.AlertSound = value != "off";
                         break;
                     default:
                         ReadMonsterLine(settings, key, value);
@@ -146,6 +195,9 @@ internal sealed partial class OverlaySettings
         {
             // Bozuk dosya varsayilanlarla acilmayi engellemesin.
         }
+
+        // exit icons used to share the exit lines' opacity
+        if (settings.MarkOpacity[5] < 0) { settings.MarkOpacity[5] = settings.MarkOpacity[0]; }
 
         for (var i = 0; i < settings.MarkOpacity.Length; i++)
         {
@@ -220,11 +272,22 @@ internal sealed partial class OverlaySettings
                 $"{MarkKeys[2]} = {this.MarkOpacity[2]}",
                 $"{MarkKeys[3]} = {this.MarkOpacity[3]}",
                 $"{MarkKeys[4]} = {this.MarkOpacity[4]}",
+                $"{MarkKeys[5]} = {this.MarkOpacity[5]}",
+                $"goster_harita = {(this.MapLines ? "acik" : "kapali")}",
+                $"{ShownKeys[0]} = {(this.MarkShown[0] ? "acik" : "kapali")}",
+                $"{ShownKeys[2]} = {(this.MarkShown[2] ? "acik" : "kapali")}",
+                $"{ShownKeys[3]} = {(this.MarkShown[3] ? "acik" : "kapali")}",
+                $"{ShownKeys[4]} = {(this.MarkShown[4] ? "acik" : "kapali")}",
+                $"{ShownKeys[5]} = {(this.MarkShown[5] ? "acik" : "kapali")}",
                 $"oklar    = {(this.EdgeIndicators ? "acik" : "kapali")}",
+                $"oklar_ekranda_2 = {(this.MarkersOnScreen ? "acik" : "kapali")}",
                 $"saglik   = {(this.EnemyHealthBars ? "acik" : "kapali")}",
+                $"saglik_sayi = {(this.HealthNumbers ? "acik" : "kapali")}",
                 $"minimap  = {(this.Minimap ? "acik" : "kapali")}",
                 $"minimap_opaklik = {this.MinimapOpacity}",
                 $"oklar_harita  = {(this.IndicatorsNeedMap ? "acik" : "kapali")}",
+                $"yol_zemin     = {(this.GroundPaths ? "acik" : "kapali")}",
+                $"tehlike_2     = {(this.DangerRings ? "acik" : "kapali")}",
                 $"menu     = {this.MenuKey}",
                 $"tema     = {(this.LightTheme ? "light" : "dark")}",
                 this.PanelPlace is { } p ? $"pencere  = {p.X} {p.Y} {p.Width} {p.Height}" : "",
@@ -239,6 +302,11 @@ internal sealed partial class OverlaySettings
                 lines.Add($"{name,-8} = {(this.MonsterVisible[i] ? "acik" : "kapali")} {this.MonsterSize[i]}");
             }
 
+            lines.Add("");
+            lines.Add("# Low life / mana warning: on/off, percent or value, number");
+            lines.Add($"warn_life = {AlertLine(this.LifeAlert)}");
+            lines.Add($"warn_mana = {AlertLine(this.ManaAlert)}");
+            lines.Add($"warn_sound = {(this.AlertSound ? "on" : "off")}");
             lines.Add("");
             lines.Add("# Enemy health bars: on/off, colour, width %, height %, opacity %, right, up");
             for (var i = 0; i < this.BarStyles.Length; i++)
@@ -256,11 +324,24 @@ internal sealed partial class OverlaySettings
             lines.Add("");
             lines.Add("# Radari tersleyen kisayol");
             lines.Add($"flip = {this.FlipKey}");
-            File.WriteAllLines(FilePath, lines);
+            File.WriteAllLines(FilePath + ".tmp", lines);
+            File.Move(FilePath + ".tmp", FilePath, overwrite: true); // never a half-written file
         }
         catch
         {
             // Kaydedilemezse bu oturumda yine gecerli; bir sonraki acilista varsayilana doner.
         }
     }
+
+    private static void ReadAlert(VitalAlert alert, string value)
+    {
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 3 || !int.TryParse(parts[2], out var number)) { return; }
+
+        alert.On = parts[0] == "on";
+        alert.Percent = parts[1] != "value";
+        alert.Value = Math.Clamp(number, 1, 100_000);
+    }
+
+    private static string AlertLine(VitalAlert a) => $"{(a.On ? "on" : "off")} {(a.Percent ? "percent" : "value")} {a.Value}";
 }

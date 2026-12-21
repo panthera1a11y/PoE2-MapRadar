@@ -32,6 +32,9 @@ internal sealed partial class OverlayForm
 {
     internal bool EnemyHealthBars = true;
 
+    /// <summary>Health left and in full, written inside the bar of a hurt enemy, and always for bosses.</summary>
+    internal bool HealthNumbers = true;
+
     /// <summary>One per rarity, in the order of <see cref="RarityNames"/>.</summary>
     internal BarStyle[] HealthBarStyles = { new(), new(), new(), new() };
 
@@ -74,6 +77,8 @@ internal sealed partial class OverlayForm
     private static bool Plausible(PointF at, Size client) =>
         Math.Abs(at.X - (client.Width / 2f)) <= client.Width * 0.2f && Math.Abs(at.Y - (client.Height / 2f)) <= client.Height * 0.25f;
 
+    private ulong cameraInUse;
+
     /// <summary>The live camera matrix, or null while it is being searched for.</summary>
     private float[]? Camera(PlayerPos player)
     {
@@ -81,6 +86,7 @@ internal sealed partial class OverlayForm
         var size = this.ClientSize;
         float[]? best = null;
         var bestOff = float.MaxValue;
+        var bestAt = 0UL;
 
         // Some copies are old ones that are no longer updated; the one that puts the player closest to the usual
         // spot is the current one.
@@ -90,10 +96,13 @@ internal sealed partial class OverlayForm
             var m = MemoryMarshal.Cast<byte, float>(bytes).ToArray();
             if (!CameraShape(m) || Project(m, player.X, player.Y, player.Z, size) is not { } at || !Plausible(at, size)) { continue; }
 
-            var off = OffCentre(at, size);
-            if (off < bestOff) { (best, bestOff) = (m, off); }
+            // Stay with the copy already in use unless another is clearly better: copies differ very slightly, and
+            // swapping between them from frame to frame made what is drawn in the world shake.
+            var off = OffCentre(at, size) - (address == this.cameraInUse ? 0.03f : 0f);
+            if (off < bestOff) { (best, bestOff, bestAt) = (m, off, address); }
         }
 
+        this.cameraInUse = bestAt;
         if (best is null) { this.SearchCamera(); }
         return best;
     }
@@ -193,9 +202,9 @@ internal sealed partial class OverlayForm
     }
 
     /// <summary>Bars to draw now, in client pixels, with the fraction of health left.</summary>
-    private List<(Rectangle Box, float Health, BarStyle Style)> CollectHealthBars(PlayerPos player)
+    private List<(Rectangle Box, float Health, BarStyle Style, string? Text)> CollectHealthBars(PlayerPos player)
     {
-        var bars = new List<(Rectangle, float, BarStyle)>();
+        var bars = new List<(Rectangle, float, BarStyle, string?)>();
         var list = this.trackedMonsters;
         var styles = this.HealthBarStyles;
         if (!this.EnemyHealthBars || this.handle == IntPtr.Zero || list.Length == 0 || this.Camera(player) is not { } camera)
@@ -231,11 +240,21 @@ internal sealed partial class OverlayForm
             // The game's bar at 1080p is 60x8 pixels, its bottom edge on that point.
             var width = Math.Max(6, (int)MathF.Round(60 * k * style.Width / 100f));
             var tall = Math.Max(3, (int)MathF.Round(8 * k * style.Height / 100f));
+
+            // With the health written inside, the bar is at least as large as the text needs.
+            // Only once it has been hurt; a boss (unique) always.
+            var text = this.HealthNumbers && (rarity == 3 || current < total) ? $"{current}/{total}" : null;
+            if (text is not null)
+            {
+                tall = Math.Max(tall, (int)MathF.Round(15 * k));
+                width = Math.Max(width, (int)MathF.Ceiling((text.Length * tall * 0.56f) + 8));
+            }
+
             var box = new Rectangle(
                 (int)MathF.Round(top.X + (style.OffsetX * k) - (width / 2f)),
                 (int)MathF.Round(top.Y - (style.OffsetY * k) - tall),
                 width, tall);
-            bars.Add((box, Math.Min(1f, (float)current / total), style));
+            bars.Add((box, Math.Min(1f, (float)current / total), style, text));
         }
 
         return bars;
@@ -381,7 +400,12 @@ internal sealed partial class OverlayForm
             var size = area.Size;
             var source = area.Location;
             var blend = new BlendFunction { SourceConstantAlpha = 255, AlphaFormat = 1 };
-            var changed = new NativeRect { Left = dirty.Left, Top = dirty.Top, Right = dirty.Right, Bottom = dirty.Bottom };
+            // The changed part is given relative to the window, not to the canvas: the two differ when only the bars'
+            // own box is sent, and a rectangle outside the window painted nothing (bars vanished near the player).
+            var changed = new NativeRect
+            {
+                Left = dirty.Left - area.X, Top = dirty.Top - area.Y, Right = dirty.Right - area.X, Bottom = dirty.Bottom - area.Y,
+            };
             var info = new LayeredUpdate
             {
                 Size = sizeof(LayeredUpdate), At = &at, Extent = &size, Source = this.memory, SourceAt = &source,
@@ -397,7 +421,7 @@ internal sealed partial class OverlayForm
         }
 
         /// <summary>Draws the bars over the client area at <paramref name="origin"/>. True when the window was just shown.</summary>
-        internal bool Present(List<(Rectangle Box, float Health, BarStyle Style)> bars, Point origin, Size client)
+        internal bool Present(List<(Rectangle Box, float Health, BarStyle Style, string? Text)> bars, Point origin, Size client)
         {
             if (client.Width <= 0 || client.Height <= 0) { return false; }
             this.Fit(client);
@@ -415,6 +439,28 @@ internal sealed partial class OverlayForm
                 this.Fill(g, Color.Transparent, area);
                 var side = Math.Max(1, (int)MathF.Round(client.Height / 1080f));
                 foreach (var bar in bars) { this.Draw(g, bar.Box, bar.Health, bar.Style, side); }
+
+                // Letters are blended over what is there, with a dark edge so they read on any ground.
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                foreach (var bar in bars)
+                {
+                    if (bar.Text is null) { continue; }
+                    var alpha = Math.Clamp(bar.Style.Opacity * 255 / 100, 0, 255);
+                    using var path = new GraphicsPath();
+                    path.AddString(bar.Text, FontFamily.GenericSansSerif, (int)FontStyle.Bold, bar.Box.Height * 0.86f, Point.Empty, StringFormat.GenericTypographic);
+
+                    // Centred on the digits themselves, not on the font's line, which leaves room below them.
+                    var ink = path.GetBounds();
+                    using var move = new Matrix();
+                    move.Translate(bar.Box.X + ((bar.Box.Width - ink.Width) / 2f) - ink.X, bar.Box.Y + ((bar.Box.Height - ink.Height) / 2f) - ink.Y);
+                    path.Transform(move);
+
+                    using var edge = new Pen(Color.FromArgb(alpha, 0, 0, 0), 2.4f) { LineJoin = LineJoin.Round };
+                    g.DrawPath(edge, path);
+                    this.brush.Color = Color.FromArgb(alpha, 255, 255, 255);
+                    g.FillPath(this.brush, path);
+                }
             }
 
             this.drawn = area;

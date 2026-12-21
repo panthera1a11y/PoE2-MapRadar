@@ -157,6 +157,16 @@ internal static class EntityReader
     ///     Bir bilesenin gercekten bu varliga ait oldugunu siniyor: bilesenin +0x08'i
     ///     sahibinin adresini tutuyor. Isim-sira eslemesi bozuksa burada yakalaniyor.
     /// </summary>
+    /// <summary>
+    ///     False for something that is loaded but cannot be clicked: a town keeps a copy of each person for every
+    ///     stage of the story and only one of them is there. Targetable +0x69 (measured 21.12.2026).
+    /// </summary>
+    internal static bool Targetable(IntPtr h, EntityInfo info)
+    {
+        var flag = new byte[1];
+        return !info.Components.TryGetValue("Targetable", out var component) || !Read(h, component + 0x69, flag) || flag[0] != 0;
+    }
+
     internal static bool OwnedBy(IntPtr h, ulong component, ulong entity) =>
         PlayerChain.LooksLikePointer(component) && PlayerChain.ReadPointer(h, component + 0x08) == entity;
 

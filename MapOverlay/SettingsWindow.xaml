@@ -94,10 +94,6 @@
                             <Border Style="{StaticResource Card}">
                                 <StackPanel x:Name="Opacities">
                                     <TextBlock Style="{StaticResource Title}" Text="Opacity %"/>
-                                    <StackPanel Style="{StaticResource Row}">
-                                        <TextBlock Style="{StaticResource RowLabel}" Text="Map lines"/>
-                                        <ContentControl x:Name="Opacity_" Focusable="False"/>
-                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}">
@@ -111,8 +107,10 @@
                                         <TextBlock Style="{StaticResource RowLabel}" Text="Line thickness"/>
                                         <ContentControl x:Name="Thickness" Focusable="False"/>
                                     </StackPanel>
-                                    <CheckBox x:Name="Arrows" Content="Screen-edge indicators" Margin="0,8,0,0"/>
-                                    <CheckBox x:Name="ArrowsNeedMap" Content="Only while the game's map is open" Margin="24,6,0,0"/>
+                                    <CheckBox x:Name="ArrowsNeedMap" Content="Edge markers only while the map is open" Margin="0,8,0,0"/>
+                                    <CheckBox x:Name="MarkersOnScreen" Content="Also mark things that are on screen" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="GroundPaths" Content="Paths on the ground when the map is closed" Margin="0,8,0,0"/>
+                                    <CheckBox x:Name="Dangers" Content="Warn about boss attacks" Margin="0,8,0,0"/>
                                     <CheckBox x:Name="Minimap" Content="Draw on the minimap too" Margin="0,8,0,0"/>
                                     <StackPanel Style="{StaticResource Row}" Margin="24,4,0,0">
                                         <TextBlock Style="{StaticResource RowLabel}" Text="Opacity %" Width="84"/>
@@ -273,18 +271,30 @@
                         </Border>
                     </Grid>
 
-                    <!-- ===================== Health bars ===================== -->
+                    <!-- ===================== Health bars and warnings ===================== -->
                     <DockPanel Visibility="Collapsed">
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
                                 <CheckBox x:Name="Bars" Content="Enemy health bars"/>
+                                <CheckBox x:Name="HealthNumbers" Content="Show health numbers inside the bars" Margin="18,0,0,0"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="Turn the game's own bars off in its options. Size is a percentage of the game's bar; Right and Up are pixels at 1080p."/>
                         </StackPanel>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
+                          <StackPanel x:Name="AlertsPage">
                             <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                                 <Grid x:Name="BarRows"/>
                             </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Title}" Text="Low life and mana warning"/>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" Text="A glow at the screen edges (red for life, blue for mana). Nothing is pressed for you."/>
+                                <StackPanel x:Name="AlertRows"/>
+                                <CheckBox x:Name="AlertSoundBox" Content="Play a sound" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="VitalsNow" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                          </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
                 </Grid>

@@ -20,18 +20,22 @@ namespace Poe2Map;
 /// </summary>
 internal sealed partial class OverlayForm
 {
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmFlush();
-
     [DllImport("winmm.dll")]
     private static extern uint timeBeginPeriod(uint period);
 
-    /// <summary>
-    ///     Iki adim arasi en kisa sure: 60 Hz ekranda her birlestirme (60 kare), 144 Hz'de ikide bir (72),
-    ///     240 Hz'de ucte bir (80). 6 ms denendi: bir adim ~6 ms surdugu icin 240 Hz'de adimlar 8 ve 12 ms
-    ///     arasinda gidip geliyordu (ortalama 72, duzensiz); sabit aralik gozde daha puruzsuz.
-    /// </summary>
-    private const double MinStepMs = 10.0;
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr CreateWaitableTimerExW(IntPtr attributes, IntPtr name, uint flags, uint access);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool SetWaitableTimer(IntPtr timer, ref long due, int period, IntPtr routine, IntPtr arg, bool resume);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+    /// <summary>How often the player's position is looked at; the shortest and the usual time between steps.</summary>
+    private const double PollMs = 1.0;
+    private const double MinStepMs = 6.0;
+    private const double IdleStepMs = 20.0;
 
     private const int HiddenStepMs = 50;
     private const long WatchdogMs = 100;
@@ -75,7 +79,7 @@ internal sealed partial class OverlayForm
 
     private void StartPacer()
     {
-        // DwmFlush beklemezse yedek bekleme Sleep ile; 1 ms hassasiyet yalnizca bu sureci etkiliyor.
+        // Only for the fallback Sleep, on a Windows without the high-resolution timer.
         timeBeginPeriod(1);
 
         this.timer.Interval = (int)WatchdogMs;
@@ -88,9 +92,21 @@ internal sealed partial class OverlayForm
         new Thread(this.PacerLoop) { IsBackground = true, Name = "kare temposu" }.Start();
     }
 
+    /// <summary>
+    ///     Steps when the game moves the player, so the overlay changes in step with the game's own frames: with the
+    ///     game at 60 FPS, updating 100 times a second moved the map between its frames and read as jitter
+    ///     (21.12.2026). Standing still it steps at a plain interval.
+    /// </summary>
     private void PacerLoop()
     {
+        const uint HighResolution = 0x2;
+        const uint TimerAccess = 0x1F0003;
+        var tick = CreateWaitableTimerExW(IntPtr.Zero, IntPtr.Zero, HighResolution, TimerAccess);
+
         var last = Stopwatch.GetTimestamp();
+        (float X, float Y) seen = default;
+        var view = new byte[64]; // the camera matrix at the last step, and as it is now
+        var now = new byte[64];
         while (!this.IsDisposed)
         {
             if (!this.paceFast)
@@ -99,17 +115,36 @@ internal sealed partial class OverlayForm
             }
             else
             {
-                var before = Stopwatch.GetTimestamp();
-                var waited = DwmFlush() == 0 && Ms(Stopwatch.GetTimestamp() - before) > 0.5;
+                var due = -(long)(PollMs * 10_000); // negative: from now, in 100 ns units
+                if (tick != IntPtr.Zero && SetWaitableTimer(tick, ref due, 0, IntPtr.Zero, IntPtr.Zero, false))
+                {
+                    WaitForSingleObject(tick, 100);
+                }
+                else
+                {
+                    Thread.Sleep(1);
+                }
 
-                // DWM beklemediyse (birlestirme kapali ya da hata) dongu bos yere donmesin.
-                if (!waited) { Thread.Sleep(2); }
-                if (Ms(Stopwatch.GetTimestamp() - last) < MinStepMs) { continue; }
+                var since = Ms(Stopwatch.GetTimestamp() - last);
+                if (since < MinStepMs) { continue; }
+
+                // What is pinned to the world is drawn from the camera, so its change is the game's next frame; the
+                // player's position can be written just before it. Without a camera, the position.
+                var camera = this.cameraInUse;
+                var moved = camera != 0 && EntityReader.Read(this.handle, camera, now)
+                    ? !now.AsSpan().SequenceEqual(view)
+                    : LocalPlayer.Current is { } lp && LocalPlayer.ReadPosition(this.handle, lp.Render, lp.Entity) is { } p &&
+                      (p.X, p.Y) != seen;
+                if (!moved && since < IdleStepMs) { continue; }
             }
 
+            if (LocalPlayer.Current is { } me && LocalPlayer.ReadPosition(this.handle, me.Render, me.Entity) is { } at) { seen = (at.X, at.Y); }
+            if (this.cameraInUse is var used and not 0) { EntityReader.Read(this.handle, used, view); }
             last = Stopwatch.GetTimestamp();
             this.QueueStep();
         }
+
+        if (tick != IntPtr.Zero) { Native.CloseHandle(tick); }
     }
 
     private static double Ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
@@ -119,6 +154,10 @@ internal sealed partial class OverlayForm
     {
         if (this.calibrating || this.NoticeShowing || this.favours.Length > 0 || this.runeshapeRows.Length > 0) { return false; }
         if (this.terrain is not null && this.Player is not null && !(this.HideWhenMapClosed && !this.mapOpen)) { return false; }
+
+        if (this.ShowDangers && this.Player is not null) { return false; }
+
+        if (this.ShowGroundPaths && this.HideWhenMapClosed && !this.mapOpen && this.terrain is not null && this.Player is not null) { return false; }
 
         if (!this.IndicatorsNeedMap && !this.panelCovers && this.terrain is not null && this.Player is { } player && this.CollectIndicators(player).Count > 0) { return false; }
 
@@ -132,6 +171,9 @@ internal sealed partial class OverlayForm
         var size = this.ClientSize;
         return UiFinder.ChildProjector(h, panel, size.Width, size.Height) is not { Visible: true };
     }
+
+    /// <summary>Hook for code kept outside the repository (the Local folder); does nothing without it.</summary>
+    partial void UpdateLocal();
 
     private void QueueStep()
     {
@@ -148,7 +190,8 @@ internal sealed partial class OverlayForm
     {
         try
         {
-            var t = PaintProfile.Now;
+            var began = PaintProfile.Now;
+            var t = began;
             this.ReadLive();
             this.Profile.Add(PaintProfile.Read, t);
 
@@ -178,7 +221,14 @@ internal sealed partial class OverlayForm
             this.UpdateHealthBars(); // its own window (OverlayForm.HealthBars.cs)
             this.Profile.Add(PaintProfile.Bars, t);
 
+            t = PaintProfile.Now;
             this.UpdateMinimap(); // its own window too (OverlayForm.Minimap.cs)
+            this.Profile.Add(PaintProfile.Minimap, t);
+            t = PaintProfile.Now;
+            this.UpdateVitals(); // low life / mana warning (OverlayForm.Vitals.cs)
+            this.UpdateLocal();
+            this.Profile.Add(PaintProfile.Other, t);
+            if (visible) { this.Profile.Add(PaintProfile.Whole, began); }
 
             this.paceFast = visible || this.barsShowing || this.miniShowing;
             this.Profile.Step(visible);

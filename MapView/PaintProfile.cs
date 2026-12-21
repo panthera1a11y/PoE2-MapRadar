@@ -22,9 +22,12 @@ internal sealed class PaintProfile
     internal const int CacheBuild = 9;
     internal const int Layer = 10;
     internal const int Bars = 11;
+    internal const int Minimap = 12;
+    internal const int Other = 13;
+    internal const int Whole = 14;
 
     private static readonly string[] Names =
-        ["okuma", "pencere", "cizim", "zemin", "yollar", "canavarlar", "mekanik", "loot", "atlas", "zemin onbellegi", "isaret katmani", "can barlari"];
+        ["okuma", "pencere", "cizim", "zemin", "yollar", "canavarlar", "mekanik", "loot", "atlas", "zemin onbellegi", "isaret katmani", "can barlari", "minimap", "warning+local", "whole step"];
 
     private const int WindowSeconds = 30;
 
