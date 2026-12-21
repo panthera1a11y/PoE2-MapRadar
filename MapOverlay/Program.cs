@@ -11,11 +11,27 @@ namespace Poe2Map;
 /// </summary>
 internal static class Program
 {
+    internal const string RestartArgument = "--restart";
+
     [STAThread]
     private static void Main(string[] args)
     {
         // Guncelleme adimi (UpdateApply): eski surumun kapanmasini bekledigi icin tek ornek mutex'inden once.
         if (UpdateApply.Run(args)) { return; }
+
+        // Restart from the tray menu: let the old one finish first, or the single-instance check below turns us away.
+        if (args is [RestartArgument, var old] && int.TryParse(old, out var pid))
+        {
+            try
+            {
+                using var previous = System.Diagnostics.Process.GetProcessById(pid);
+                previous.WaitForExit(10_000);
+            }
+            catch (ArgumentException)
+            {
+                // already gone
+            }
+        }
 
         // Ayni surec icin tek ornek; mutex adi surece ozel.
         using var single = new Mutex(true, @"Local\Poe2Map.MapOverlay", out var owned);
@@ -35,7 +51,12 @@ internal static class Program
         };
 
         CrashLog.Write("basladi", null);
+
+        // Settings file, logs and number formats stay the same on every language of Windows.
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         ApplicationConfiguration.Initialize();
+        Application.SetColorMode(SystemColorMode.Dark);
         Application.Run(new OverlayContext());
         CrashLog.Write("normal kapandi", null);
     }

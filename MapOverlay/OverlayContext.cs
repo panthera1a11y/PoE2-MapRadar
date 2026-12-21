@@ -17,7 +17,7 @@ internal sealed partial class OverlayContext : ApplicationContext
     private const float PanSpeed = 5.4f;
 
     private readonly OverlaySettings settings = OverlaySettings.Load();
-    private SettingsForm? settingsForm;
+    private SettingsWindow? settingsWindow;
     private string lastState = "";
     private DateTime nextStateLog = DateTime.MinValue;
 
@@ -70,12 +70,12 @@ internal sealed partial class OverlayContext : ApplicationContext
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Settings", null, (_, _) => this.OpenSettings());
-        menu.Items.Add("Atlas", null, (_, _) => { this.OpenSettings(); this.settingsForm?.ShowAtlas(); });
-        menu.Items.Add("Flip radar (sync with the game map)", null, (_, _) => this.overlay.FlipRadar());
+        menu.Items.Add("Atlas", null, (_, _) => { this.OpenSettings(); this.settingsWindow?.ShowAtlas(); });
+        menu.Items.Add("Hide / show radar", null, (_, _) => this.overlay.FlipRadar());
         menu.Items.Add("Castle war", null, (_, _) => this.OpenWar());
         menu.Items.Add(new ToolStripSeparator());
-        // tepsiden her cikista destek kutusu; kutu kapaninca program kapanir
-        menu.Items.Add("Exit", null, (_, _) => SupportReminder.Show(exiting: true, this.ExitThread));
+        menu.Items.Add("Restart", null, (_, _) => this.Restart());
+        menu.Items.Add("Exit", null, (_, _) => this.ExitThread());
 
         this.tray.Icon = SystemIcons.Application;
         this.tray.Text = "PoE2 Map Radar";
@@ -83,8 +83,7 @@ internal sealed partial class OverlayContext : ApplicationContext
         this.tray.DoubleClick += (_, _) => this.OpenSettings();
         this.tray.Visible = true;
 
-        // her acilista destek kutusu (sag altta, kendiliginden kapanir)
-        SupportReminder.Show(exiting: false, closed: null);
+        this.StartMenuKey();
         this.StartWarWatch();
 
         // 250 ms: alan degisimi artik tek bir isaretci okumasiyla algilaniyor, sik bakmak ucuz.
@@ -126,6 +125,13 @@ internal sealed partial class OverlayContext : ApplicationContext
     private void ApplySettings()
     {
         this.overlay.SetStyle(true, this.settings.LineColor, this.settings.Thickness);
+        this.overlay.Opacity = this.settings.Opacity / 100.0;
+        this.overlay.EdgeIndicators = this.settings.EdgeIndicators;
+        this.overlay.MarkOpacity = this.settings.MarkOpacity;
+        this.overlay.EnemyHealthBars = this.settings.EnemyHealthBars;
+        this.overlay.HealthBarStyles = this.settings.BarStyles;
+        this.overlay.BarsNeedMap = this.settings.BarsNeedMap;
+        this.overlay.IndicatorsNeedMap = this.settings.IndicatorsNeedMap;
         this.overlay.SetMonsterStyle(this.settings.MonsterVisible, this.settings.MonsterSize);
         this.overlay.SetHiddenPaths(this.settings.HiddenPaths);
         this.overlay.FlipKey = this.settings.FlipKey;
@@ -138,21 +144,41 @@ internal sealed partial class OverlayContext : ApplicationContext
         this.overlay.SetAtlasAlerts(this.settings.AtlasAlerts);
     }
 
-    private void OpenSettings()
+    /// <summary>Starts the exe again (the file on disk, so a new build is picked up) and closes this one.</summary>
+    private void Restart()
     {
-        if (this.settingsForm is { IsDisposed: false })
+        try
         {
-            this.settingsForm.Activate();
+            System.Diagnostics.Process.Start(Environment.ProcessPath!, $"{Program.RestartArgument} {Environment.ProcessId}");
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("restart", ex); // stay running rather than leave nothing
             return;
         }
 
-        this.settingsForm = new SettingsForm(this.settings, this.ApplySettings, this.overlay);
+        this.ExitThread();
+    }
 
-        // Panel on plana gecince oyun arkada kaliyor; harita gizlenirse yaptigin
-        // ayarin sonucu gorulmez.
-        this.overlay.PanelOpen = true;
-        this.settingsForm.FormClosed += (_, _) => this.overlay.PanelOpen = false;
-        this.settingsForm.Show();
+    private void OpenSettings()
+    {
+        if (this.settingsWindow is { IsVisible: true })
+        {
+            this.settingsWindow.Activate();
+            return;
+        }
+
+        if (this.settingsWindow is null)
+        {
+            var window = new SettingsWindow(this.settings, this.ApplySettings, this.overlay, this.GameArea());
+            window.Dismissed += () =>
+            {
+                this.ReturnToGame();
+            };
+            this.settingsWindow = window;
+        }
+
+        this.settingsWindow.Reveal();
     }
 
     /// <summary>
@@ -194,10 +220,11 @@ internal sealed partial class OverlayContext : ApplicationContext
         this.exiting = true;
         if (this.updateWindow is { IsDisposed: false }) { this.updateWindow.Close(); }
         this.timer.Stop();
+        this.menuKeys.Stop();
 
         // Kapatirken paneli kendimiz kapatiyoruz ki ayarlar diske yazilsin: mesaj
         // dongusu bitince FormClosed artik calismiyor.
-        if (this.settingsForm is { IsDisposed: false }) { this.settingsForm.Close(); }
+        this.settingsWindow?.Shutdown();
 
         this.tray.Visible = false;
         this.tray.Dispose();

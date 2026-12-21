@@ -49,6 +49,8 @@ internal sealed partial class OverlayForm
     /// </summary>
     private bool lastFrameEmpty;
 
+    private long nextLogPoll;
+
     /// <summary>
     ///     WinForms cift tamponu (14.12.2026): varsayilan ust siniri 225x96 piksel. Overlay ondan buyuk oldugu icin
     ///     WinForms her karede pencere boyunda gecici bir tampon aciyor (1920x1080'de 8 MB DIB; ilk yazista
@@ -118,6 +120,8 @@ internal sealed partial class OverlayForm
         if (this.calibrating || this.NoticeShowing || this.favours.Length > 0 || this.runeshapeRows.Length > 0) { return false; }
         if (this.terrain is not null && this.Player is not null && !(this.HideWhenMapClosed && !this.mapOpen)) { return false; }
 
+        if (!this.IndicatorsNeedMap && !this.panelCovers && this.terrain is not null && this.Player is { } player && this.CollectIndicators(player).Count > 0) { return false; }
+
         // Atlas yalnizca paneli biliniyorsa ve gorunurse cizilir; gorunurluk ucuz bir zincir okumasi.
         // Oyunun gunlugu atlas kapali diyorsa o okuma da yok.
         if (GameLog.AtlasOpen == false || this.atlasHidden) { return true; }
@@ -148,6 +152,13 @@ internal sealed partial class OverlayForm
             this.ReadLive();
             this.Profile.Add(PaintProfile.Read, t);
 
+            // Often enough that the overlay is gone as soon as a loading screen appears.
+            if (this.handle != IntPtr.Zero && Environment.TickCount64 >= this.nextLogPoll)
+            {
+                this.nextLogPoll = Environment.TickCount64 + 100;
+                GameLog.Poll(this.handle);
+            }
+
             t = PaintProfile.Now;
             this.TrackGameWindow();
             this.FollowGameFocus();
@@ -162,7 +173,12 @@ internal sealed partial class OverlayForm
                 this.Profile.Add(PaintProfile.Paint, t);
             }
 
-            this.paceFast = visible;
+            if (!visible) { this.markLayer?.Clear(); }
+            t = PaintProfile.Now;
+            this.UpdateHealthBars(); // its own window (OverlayForm.HealthBars.cs)
+            this.Profile.Add(PaintProfile.Bars, t);
+
+            this.paceFast = visible || this.barsShowing;
             this.Profile.Step(visible);
         }
         finally

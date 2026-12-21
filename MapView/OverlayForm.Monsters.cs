@@ -127,8 +127,8 @@ internal sealed partial class OverlayForm
             var area = this.areaBase;
             var style = this.icons;
 
-            // Hepsi kapaliysa varlik listesini gezmeye de gerek yok.
-            if (h == IntPtr.Zero || area == 0 || Array.IndexOf(style.Visible, true) < 0 ||
+            // Hepsi kapaliysa varlik listesini gezmeye de gerek yok (saglik cubuklari aciksa gerek var).
+            if (h == IntPtr.Zero || area == 0 || (!this.EnemyHealthBars && Array.IndexOf(style.Visible, true) < 0) ||
                 EntityReader.ReadMapHeader(h, area + EntityReader.AwakeMap) is not { } map)
             {
                 this.trackedMonsters = Array.Empty<(ulong, int)>();
@@ -138,6 +138,7 @@ internal sealed partial class OverlayForm
             var nodes = EntityReader.WalkMap(h, map, 5000);
             var found = new List<(ulong, int)>(64);
             var seen = new HashSet<(uint, ulong)>();
+            var lives = new Dictionary<ulong, ulong>();
 
             lock (this.entityCache)
             {
@@ -156,10 +157,11 @@ internal sealed partial class OverlayForm
 
                     if (info is { IsMonster: true } &&
                         EntityReader.TryReadMonster(h, entity, info, out var monster) &&
-                        style.Visible[monster.Rarity] &&
                         info.Components.TryGetValue("Render", out var render))
                     {
+                        // A hidden rarity gets no dot (PaintMonsters skips it) but still gets a health bar.
                         found.Add((render, monster.Rarity));
+                        if (info.Components.TryGetValue("Life", out var life)) { lives[render] = life; }
                     }
                 }
 
@@ -174,6 +176,7 @@ internal sealed partial class OverlayForm
             }
 
             // Yuksek nadirlik en son cizilsin: ust uste binen noktalarda rare / unique ustte kalsin.
+            this.monsterLife = lives;
             this.trackedMonsters = found.OrderBy(m => m.Item2).ToArray();
         }
         catch (Exception ex)
@@ -191,7 +194,7 @@ internal sealed partial class OverlayForm
     ///     Haritanin donusumuyle canavarlari cizer. PaintOverlay'den, arayuz is
     ///     parcaciginda cagriliyor; konumlar burada, her karede okunuyor.
     /// </summary>
-    private void PaintMonsters(PaintEventArgs e, Matrix transform)
+    private void PaintMonsters(Graphics g, Matrix transform)
     {
         var list = this.trackedMonsters;
         var h = this.handle;
@@ -227,8 +230,10 @@ internal sealed partial class OverlayForm
             if (style.Visible[i] && style.Diameter[i] > DefaultIconSize) { large = true; }
         }
 
-        var saved = e.Graphics.SmoothingMode;
-        e.Graphics.SmoothingMode = large ? SmoothingMode.AntiAlias : SmoothingMode.None;
+        using var outline = new Pen(this.Faded(MonsterOutline.Color, Mark.Monsters), 1f);
+        using var brush = new SolidBrush(Color.Transparent);
+        var saved = g.SmoothingMode;
+        g.SmoothingMode = large ? SmoothingMode.AntiAlias : SmoothingMode.None;
 
         var width = this.ClientSize.Width;
         var height = this.ClientSize.Height;
@@ -244,10 +249,12 @@ internal sealed partial class OverlayForm
 
             var left = p.X - (d / 2f);
             var top = p.Y - (d / 2f);
-            e.Graphics.FillEllipse(RarityBrushes[rarity], left, top, d, d);
-            e.Graphics.DrawEllipse(MonsterOutline, left, top, d, d);
+            this.Touch(left - 1, top - 1, d + 2, d + 2);
+            brush.Color = this.Faded(RarityBrushes[rarity].Color, Mark.Monsters);
+            g.FillEllipse(brush, left, top, d, d);
+            g.DrawEllipse(outline, left, top, d, d);
         }
 
-        e.Graphics.SmoothingMode = saved;
+        g.SmoothingMode = saved;
     }
 }

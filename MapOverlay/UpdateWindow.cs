@@ -44,7 +44,7 @@ internal sealed class UpdateWindow : Form
             ReadOnly = true,
             TabStop = false,
             ScrollBars = ScrollBars.Vertical,
-            BackColor = SystemColors.Window,
+            BackColor = Color.FromArgb(35, 38, 46),
             Text = release.Notes,
         };
         changes.SetBounds(16, 64, 528, 268);

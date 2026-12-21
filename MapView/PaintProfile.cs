@@ -20,9 +20,11 @@ internal sealed class PaintProfile
     internal const int Loot = 7;
     internal const int Atlas = 8;
     internal const int CacheBuild = 9;
+    internal const int Layer = 10;
+    internal const int Bars = 11;
 
     private static readonly string[] Names =
-        ["okuma", "pencere", "cizim", "zemin", "yollar", "canavarlar", "mekanik", "loot", "atlas", "zemin onbellegi"];
+        ["okuma", "pencere", "cizim", "zemin", "yollar", "canavarlar", "mekanik", "loot", "atlas", "zemin onbellegi", "isaret katmani", "can barlari"];
 
     private const int WindowSeconds = 30;
 

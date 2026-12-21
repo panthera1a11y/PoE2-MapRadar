@@ -9,10 +9,13 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- Settings window (SettingsWindow.xaml) is WPF; the map itself stays WinForms. -->
+    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Language data must stay on: WPF text boxes ask for the keyboard's culture and crash the app without it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <AssemblyName>BunuYazanTosun</AssemblyName>
     <!-- Her yayinda etiketle ayni olmali (v1.0.4 = 1.0.4); guncelleyici indirilen exe'nin surumunu buna gore sinar. -->
     <Version>1.0.7</Version>
@@ -20,7 +23,14 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Gelistirme (Debug) derlemesi de iyilestirilsin: kullanicinin calistirdigi exe bu; JIT iyilestirmesi kapaliyken kare suresi uzuyor. -->
     <Optimize>true</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- UseWPF drops these two from the implicit usings; the shared files rely on them. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\MapScan\Native.cs" Link="Shared\Native.cs" />
@@ -33,6 +43,10 @@
     <Compile Include="..\MapScan\CamHunt.cs" Link="Shared\CamHunt.cs" />
     <Compile Include="..\MapScan\UiFinder.cs" Link="Shared\UiFinder.cs" />
     <Compile Include="..\MapView\OverlayForm.cs" Link="Shared\OverlayForm.cs" />
+    <Compile Include="..\MapView\OverlayForm.MapVisible.cs" Link="Shared\OverlayForm.MapVisible.cs" />
+    <Compile Include="..\MapView\OverlayForm.Indicators.cs" Link="Shared\OverlayForm.Indicators.cs" />
+    <Compile Include="..\MapView\OverlayForm.HealthBars.cs" Link="Shared\OverlayForm.HealthBars.cs" />
+    <Compile Include="..\MapView\OverlayForm.Marks.cs" Link="Shared\OverlayForm.Marks.cs" />
     <Compile Include="..\MapView\OverlayForm.Monsters.cs" Link="Shared\OverlayForm.Monsters.cs" />
     <Compile Include="..\MapView\OverlayForm.Focus.cs" Link="Shared\OverlayForm.Focus.cs" />
     <Compile Include="..\MapView\OverlayForm.Paths.cs" Link="Shared\OverlayForm.Paths.cs" />

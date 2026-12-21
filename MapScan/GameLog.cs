@@ -27,6 +27,17 @@ internal static class GameLog
     private static readonly Regex Scene = new(@"\[SCENE\] Set Source \[([^\]\r\n]*)\]", RegexOptions.CultureInvariant);
     private static readonly object Gate = new();
 
+    // A load starts with the first line. It ends with the second, which the game does not always write; then the
+    // new area's scene name ends it, a moment later because the screen stays up a little longer (measured
+    // 21.12.2026: about 1.2 s).
+    private const string LoadStart = "Got Instance Details from login server";
+    private const string LoadEnd = "[LOADING SCREEN]";
+    private const long AfterSceneMs = 1500;
+    private const long LoadGiveUpMs = 60_000;
+
+    private static long loadStarted;
+    private static long sceneSet;
+
     private static IntPtr pathHandle;
     private static string? path;
     private static long position = -1;
@@ -56,6 +67,32 @@ internal static class GameLog
         get { lock (Gate) { return atlasOpen; } }
     }
 
+    /// <summary>A loading screen is up, as far as the log tells.</summary>
+    internal static bool Loading
+    {
+        get
+        {
+            lock (Gate)
+            {
+                if (loadStarted == 0) { return false; }
+                var now = Environment.TickCount64;
+                if (now - loadStarted > LoadGiveUpMs || (sceneSet != 0 && now - sceneSet > AfterSceneMs)) { loadStarted = 0; }
+                return loadStarted != 0;
+            }
+        }
+    }
+
+    private static void FollowLoading(string text)
+    {
+        var start = text.LastIndexOf(LoadStart, StringComparison.Ordinal);
+        if (start >= 0) { (loadStarted, sceneSet) = (Environment.TickCount64, 0); }
+        if (loadStarted == 0) { return; }
+
+        var from = Math.Max(0, start);
+        if (text.IndexOf(LoadEnd, from, StringComparison.Ordinal) >= 0) { loadStarted = 0; }
+        else if (Scene.Matches(text, from).Any(m => !m.Groups[1].Value.StartsWith('('))) { sceneSet = Environment.TickCount64; }
+    }
+
     /// <summary>Alan kimligi her degistiginde artar.</summary>
     internal static int Generation => Volatile.Read(ref generation);
 
@@ -73,6 +110,9 @@ internal static class GameLog
                 using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 var length = stream.Length;
 
+                // Old lines, read on the first pass, say nothing about what is on screen now.
+                var live = position >= 0 && length >= position;
+
                 // Ilk okuma ya da gunluk silinip yeniden baslamis: sondan geriye en son alan satiri.
                 if (position < 0 || length < position) { position = Math.Max(0, length - FirstScanBytes); }
                 if (length <= position) { return; }
@@ -87,6 +127,7 @@ internal static class GameLog
                 position += end + 1;
 
                 var text = Encoding.UTF8.GetString(buffer, 0, end + 1);
+                if (live) { FollowLoading(text); }
                 var scene = Scene.Matches(text).LastOrDefault(m => m.Groups[1].Value != "(null)");
                 if (scene is not null) { atlasOpen = scene.Groups[1].Value == "Atlas"; }
 

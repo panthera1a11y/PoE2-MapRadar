@@ -130,13 +130,6 @@ internal sealed partial class OverlayForm : Form
     private bool tabWasDown;
 
     /// <summary>
-    ///     Ayar paneli acikken harita, oyun on planda olmasa da gorunur kalir. Panel
-    ///     on plana gectigi anda overlay gizlenirse simge boyutunu ayarlarken sonucu
-    ///     gormek imkansiz olur.
-    /// </summary>
-    internal bool PanelOpen;
-
-    /// <summary>
     ///     Oyun tutamacini birakir; bir sonraki okumada yeniden acilir.
     ///     Oyun kapanip yeniden acildiginda eski tutamac olu surece bakiyor.
     /// </summary>
@@ -352,7 +345,10 @@ internal sealed partial class OverlayForm : Form
         }
 
         // Ayar paneli acikken onizleme icin her zaman ciziliyor; yoksa Tab durumuna gore.
-        this.mapOpen = this.radarOn || this.PanelOpen;
+        // the game's own state when it can be read, otherwise the Tab tracking
+        var gameOpen = this.GameMapOpen();
+        this.effectiveOn = gameOpen is { } open ? open && !this.userHidden : this.radarOn;
+        this.mapOpen = this.effectiveOn;
 
         // Overlay penceresi oyunun istemci alanina birebir oturtuluyor, dolayisiyla
         // bizim ClientSize degerimiz oyunun kendi hesabinda kullandigi olcu.
@@ -379,8 +375,11 @@ internal sealed partial class OverlayForm : Form
         var computed = UiFinder.MapCenter(this.handle, this.MapElement, clientW, clientH);
         if (computed is not { } c) { return; }
 
-        var pan = this.KeyboardPan();
-        this.LiveCenter = this.StabilizeCenter(new PointF(c.X + pan.X, c.Y + pan.Y));
+        // Kaydirma oyundan okunuyorsa aynen uygulaniyor; tus tahmini sadece yedek.
+        // Olu bolge kaydirmadan ONCE: yoksa kaydirma basamak basamak ilerler.
+        var pan = this.GameMapPan() ?? this.KeyboardPan();
+        var held = this.StabilizeCenter(new PointF(c.X, c.Y));
+        this.LiveCenter = new PointF(held.X + pan.X, held.Y + pan.Y);
     }
 
     /// <summary>
@@ -489,7 +488,7 @@ internal sealed partial class OverlayForm : Form
         if (flip && !this.flipWasDown)
         {
             if (GameLog.AtlasOpen == true) { this.atlasHidden = !this.atlasHidden; }
-            else { this.radarOn = !this.radarOn; }
+            else { this.FlipRadar(); }
         }
 
         this.flipWasDown = flip;
@@ -505,16 +504,24 @@ internal sealed partial class OverlayForm : Form
     ///     Radarin acik/kapali durumunu tersler. Oyunun haritasi bizimkiyle ters dustuyse
     ///     (ornegin exe oyun haritasi aciktayken baslatildiysa) esitlemek icin; tepsi menusunden.
     /// </summary>
-    internal void FlipRadar() => this.radarOn = !this.radarOn;
+    internal void FlipRadar()
+    {
+        this.radarOn = !this.radarOn;
+        this.userHidden = !this.userHidden;
+    }
 
     /// <summary>Radar Tab durumuna gore su an acik mi (ayar paneli onizlemesi bundan bagimsiz).</summary>
-    internal bool RadarOn => this.radarOn;
+    internal bool RadarOn => this.effectiveOn;
+
+    private bool effectiveOn;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
     protected override void Dispose(bool disposing)
     {
+        if (disposing) { this.barLayer?.Dispose(); this.markLayer?.Dispose(); }
+
         if (disposing && this.handle != IntPtr.Zero)
         {
             Native.CloseHandle(this.handle);
@@ -556,6 +563,7 @@ internal sealed partial class OverlayForm : Form
         this.gridWidth = width;
         this.gridHeight = height;
         this.wallDistance = null;
+        this.floorDistance = null;
         this.RebuildMap();
     }
 
@@ -592,13 +600,16 @@ internal sealed partial class OverlayForm : Form
     /// </summary>
     private byte[]? wallDistance;
 
+    /// <summary>Tersi: her yurunemez hucrenin en yakin yurunebilir hucreye uzakligi. Cizgi kipi bunu kullaniyor.</summary>
+    private byte[]? floorDistance;
+
     /// <summary>
     ///     Izgaradan bitmap uretir.
     ///
-    ///     Cizgi kipinde bir hucre, yurunebilir olup en yakin duvara uzakligi kalinlik
-    ///     kadar ya da daha az ise ciziliyor. Kalinlik 1 = sadece duvara degen hucreler,
-    ///     yani onceki tek hucrelik cizgi. Odalarin ici bos kaliyor. Izgara kenari da
-    ///     duvar sayiliyor.
+    ///     Cizgi kipinde bir hucre, yurunemez olup en yakin yurunebilir hucreye uzakligi
+    ///     kalinlik kadar ya da daha az ise ciziliyor: cizgi, oyunun kendi haritasindaki gibi
+    ///     kenarin DUVAR tarafinda. Yurunebilir tarafta cizilince oyunun cizgisine gore
+    ///     yaklasik 3 hucre iceride kaliyordu (olculdu: her adanin her kenarinda ~2,4 px).
     ///
     ///     Neden kalinlik: zoom 0.5'te bir hucre ekranda bir pikselden kucuk, tek
     ///     hucrelik cizgi en yakin komsu ornekleme yuzunden ince ve kesik gorunuyor.
@@ -609,8 +620,9 @@ internal sealed partial class OverlayForm : Form
 
         var width = this.gridWidth;
         var height = this.gridHeight;
-        this.wallDistance ??= this.ComputeWallDistance();
-        var distance = this.wallDistance;
+        var distance = this.outlineOnly
+            ? this.floorDistance ??= this.ComputeDistance(toFloor: true)
+            : this.wallDistance ??= this.ComputeDistance(toFloor: false);
 
         // Hucre basina boya numarasi: 1 cizgi, 2 dolgu (yuksek), 3 dolgu (alcak). Renkler, eskiden
         // GDI+'in siyah zemine karistirdigi saydamliklarla (235 / 90 / 55) onceden karistiriliyor.
@@ -635,16 +647,16 @@ internal sealed partial class OverlayForm : Form
         }
 
         var c = this.lineColor;
-        this.terrain = new TerrainImage(index, width, height, [0, OverBlack(c, 235), OverBlack(c, 90), OverBlack(c, 55)]);
+        this.terrain = new TerrainImage(index, width, height, [0, OverBlack(c, 255), OverBlack(c, 90), OverBlack(c, 55)]);
         this.Invalidate();
     }
 
     /// <summary>
-    ///     Iki gecisli satranc tahtasi uzaklik donusumu: 0 = yurunemez, n = en yakin
-    ///     yurunemez hucreye n adim (MaxThickness'ta kirpilir). Dogrusal zamanda;
+    ///     Iki gecisli satranc tahtasi uzaklik donusumu: 0 = hedef (yurunemez; toFloor ise
+    ///     yurunebilir), n = en yakin hedef hucreye n adim (MaxThickness'ta kirpilir). Dogrusal zamanda;
     ///     her hucre icin pencere taramak kalinlik 3'te hucre basina 49 okuma olurdu.
     /// </summary>
-    private byte[] ComputeWallDistance()
+    private byte[] ComputeDistance(bool toFloor)
     {
         var width = this.gridWidth;
         var height = this.gridHeight;
@@ -656,12 +668,13 @@ internal sealed partial class OverlayForm : Form
             var line = y * width;
             for (var x = 0; x < width; x++)
             {
-                dist[line + x] = this.Cell(x, y) == 0 ? (byte)0 : Far;
+                dist[line + x] = (this.Cell(x, y) != 0) == toFloor ? (byte)0 : Far;
             }
         }
 
-        // Izgara disi duvar: kenar hucreleri en fazla 1 olabilir.
-        byte Get(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? (byte)0 : dist[(y * width) + x];
+        // Izgara disi duvar: hedef duvarsa 0, hedef zeminse uzak.
+        var outside = toFloor ? Far : (byte)0;
+        byte Get(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? outside : dist[(y * width) + x];
 
         for (var y = 0; y < height; y++)
         {
@@ -756,6 +769,7 @@ internal sealed partial class OverlayForm : Form
         {
             var t = PaintProfile.Now;
             bool drew;
+            this.marksShown = false;
             if (this.PaintAtlas(e))
             {
                 this.Profile.Add(PaintProfile.Atlas, t);
@@ -783,6 +797,7 @@ internal sealed partial class OverlayForm : Form
             }
 
             drew |= this.PaintNotice(e);
+            if (!this.marksShown) { this.markLayer?.Clear(); }
             this.lastFrameEmpty = !drew;
         }
         catch
@@ -807,10 +822,21 @@ internal sealed partial class OverlayForm : Form
     /// <summary>Haritayi cizer; cizecek bir sey yoksa pencereyi siyaha (saydam) boyayip false doner.</summary>
     private bool PaintOverlay(PaintEventArgs e)
     {
-        if (this.terrain is null || this.Player is not { } p || (this.HideWhenMapClosed && !this.mapOpen))
+        if (this.terrain is null || this.Player is not { } p)
         {
             e.Graphics.Clear(Color.Black);
             return false;
+        }
+
+        if (this.HideWhenMapClosed && !this.mapOpen)
+        {
+            e.Graphics.Clear(Color.Black);
+            if (this.IndicatorsNeedMap || this.panelCovers) { return false; }
+
+            using var edge = this.BeginMarks();
+            var any = this.PaintIndicators(edge, p); // OverlayForm.Indicators.cs
+            if (any) { this.EndMarks(edge); }
+            return any;
         }
 
         float cos, sin;
@@ -863,10 +889,9 @@ internal sealed partial class OverlayForm : Form
         m = drawn;
         this.Profile.Add(PaintProfile.Terrain, t);
 
-        // Oyuncunun kendi yeri: kaydirma varken merkezden ayrilmasi gerekiyor.
-        var playerPts = new[] { new PointF(p.CellX + this.MapOffsetX, p.CellY + this.MapOffsetY) };
-        m.TransformPoints(playerPts);
-        var playerAt = playerPts[0];
+        // The map is laid out around the player's exact position, so that is where the marker goes. It used to be
+        // placed from whole map cells, which made it hop about while the map under it moved smoothly.
+        var playerAt = center;
 
         e.Graphics.SmoothingMode = SmoothingMode.None;
         e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
@@ -874,16 +899,19 @@ internal sealed partial class OverlayForm : Form
 
         // Cikis yollari haritanin ustune (OverlayForm.Paths.cs), canavarlar onlarin
         // ustune (OverlayForm.Monsters.cs), oyuncu isareti en uste.
+        using var marks = this.BeginMarks(); // OverlayForm.Marks.cs
+        marks.PixelOffsetMode = PixelOffsetMode.Half;
+
         t = PaintProfile.Now;
-        this.PaintPaths(e, m, p);
+        this.PaintPaths(marks, m, p);
         this.Profile.Add(PaintProfile.Paths, t);
 
         t = PaintProfile.Now;
-        this.PaintMonsters(e, m);
+        this.PaintMonsters(marks, m);
         this.Profile.Add(PaintProfile.Monsters, t);
 
         t = PaintProfile.Now;
-        this.PaintMechanics(e, m);
+        this.PaintMechanics(marks, m);
         this.Profile.Add(PaintProfile.Mechanics, t);
 
         t = PaintProfile.Now;
@@ -901,12 +929,16 @@ internal sealed partial class OverlayForm : Form
 
         // Oyuncu isareti. Merkeze degil oyuncunun kendi yerine ciziliyor: harita
         // kaydirildiginda oyuncu merkezde kalmiyor, oyunun kendi haritasinda da oyle.
-        using var pen = new Pen(Color.FromArgb(220, 255, 90, 60), 2f);
-        e.Graphics.DrawEllipse(pen, playerAt.X - 8, playerAt.Y - 8, 16, 16);
-        e.Graphics.DrawLine(pen, playerAt.X - 14, playerAt.Y, playerAt.X - 4, playerAt.Y);
-        e.Graphics.DrawLine(pen, playerAt.X + 4, playerAt.Y, playerAt.X + 14, playerAt.Y);
-        e.Graphics.DrawLine(pen, playerAt.X, playerAt.Y - 14, playerAt.X, playerAt.Y - 4);
-        e.Graphics.DrawLine(pen, playerAt.X, playerAt.Y + 4, playerAt.X, playerAt.Y + 14);
+        using var pen = new Pen(this.Faded(Color.FromArgb(220, 255, 90, 60), Mark.Player), 2f);
+        this.Touch(playerAt.X - 15, playerAt.Y - 15, 30, 30);
+        marks.DrawEllipse(pen, playerAt.X - 8, playerAt.Y - 8, 16, 16);
+        marks.DrawLine(pen, playerAt.X - 14, playerAt.Y, playerAt.X - 4, playerAt.Y);
+        marks.DrawLine(pen, playerAt.X + 4, playerAt.Y, playerAt.X + 14, playerAt.Y);
+        marks.DrawLine(pen, playerAt.X, playerAt.Y - 14, playerAt.X, playerAt.Y - 4);
+        marks.DrawLine(pen, playerAt.X, playerAt.Y + 4, playerAt.X, playerAt.Y + 14);
+        marks.PixelOffsetMode = PixelOffsetMode.Default;
+        this.PaintIndicators(marks, p);
+        this.EndMarks(marks);
         return true;
     }
 }

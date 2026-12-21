@@ -7,6 +7,9 @@ namespace Poe2Map;
 /// </summary>
 internal sealed partial class OverlayContext
 {
+    /// <summary>Set to true once UpdateFeed points at this fork's own releases.</summary>
+    private static readonly bool ForkUpdates = false;
+
     private UpdateWindow? updateWindow;
     private bool exiting;
 
@@ -25,7 +28,9 @@ internal sealed partial class OverlayContext
             if (!done) { return; }
         }
 
-        if (!this.settings.CheckUpdates) { return; }
+        // Off in this fork: the feed (UpdateFeed) points at the original project's releases, and installing one
+        // would replace this version with that one.
+        if (!ForkUpdates || !this.settings.CheckUpdates) { return; }
 
         Task.Run(this.CheckUpdateAsync);
     }

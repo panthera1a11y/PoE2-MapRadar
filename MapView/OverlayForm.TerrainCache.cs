@@ -134,6 +134,11 @@ internal sealed partial class OverlayForm
         return new Matrix(a, b, c, d, this.cacheTx + this.cacheMarginX - sx, this.cacheTy + this.cacheMarginY - sy);
     }
 
+    /// <summary>Piksel merkezine gore ornek yerleri (piksel).</summary>
+    private static readonly double[] SampleX = { -0.125, 0.375, 0.125, -0.375 };
+
+    private static readonly double[] SampleY = { -0.375, -0.125, 0.375, 0.125 };
+
     private bool BuildTerrainCache(TerrainImage img, Size client, float a, float b, float c, float d, float tx, float ty)
     {
         var det = ((double)a * d) - ((double)c * b);
@@ -213,9 +218,34 @@ internal sealed partial class OverlayForm
                 var x = (ia * px) + (ic * py);
                 var y = (ib * px) + (id * py);
 
+                // Kenar yumusatma: piksel basina dort ornek (dondurulmus izgara), renk ortalamasi.
+                // Saydamlik anahtari yari saydamlik bilmiyor, kismi pikseller siyaha karisiyor;
+                // tek ornek tutan piksel bos birakiliyor ki cizginin cevresinde koyu hale olmasin.
+                Span<double> sx = stackalloc double[4];
+                Span<double> sy = stackalloc double[4];
+                for (var s = 0; s < 4; s++)
+                {
+                    sx[s] = (ia * SampleX[s]) + (ic * SampleY[s]);
+                    sy[s] = (ib * SampleX[s]) + (id * SampleY[s]);
+                }
+
                 for (var u = 0; u < w; u++)
                 {
-                    row[u] = x >= 0 && y >= 0 && x < gw && y < gh ? palette[index[((int)y * gw) + (int)x]] : 0;
+                    int hits = 0, red = 0, green = 0, blue = 0;
+                    for (var s = 0; s < 4; s++)
+                    {
+                        var cx = x + sx[s];
+                        var cy = y + sy[s];
+                        if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) { continue; }
+                        var colour = palette[index[((int)cy * gw) + (int)cx]];
+                        if (colour == 0) { continue; }
+                        hits++;
+                        red += (colour >> 16) & 0xFF;
+                        green += (colour >> 8) & 0xFF;
+                        blue += colour & 0xFF;
+                    }
+
+                    row[u] = hits < 2 ? 0 : ((red / 4) << 16) | ((green / 4) << 8) | (blue / 4);
                     x += ia;
                     y += ib;
                 }

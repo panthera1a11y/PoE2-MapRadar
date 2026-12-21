@@ -209,13 +209,15 @@ internal sealed partial class OverlayForm
     }
 
     /// <summary>Oyuncudan her cikisa yol, cikisin yerine bir isaret ve ad. PaintOverlay'den cagriliyor.</summary>
-    private void PaintPaths(PaintEventArgs e, Matrix transform, PlayerPos player)
+    private void PaintPaths(Graphics g, Matrix transform, PlayerPos player)
     {
         var targets = this.pathTargets;
         if (targets.Length == 0) { return; }
 
-        var saved = e.Graphics.SmoothingMode;
-        e.Graphics.SmoothingMode = SmoothingMode.None;
+        using var outline = new Pen(this.Faded(MonsterOutline.Color, Mark.Paths), 1f);
+        using var shadow = new SolidBrush(this.Faded(LabelShadow.Color, Mark.Paths));
+        var saved = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.None;
 
         var playerCell = ((int)(player.Y / PlayerPos.UnitsPerCell) / FlowField.Factor * 100000) +
                          ((int)(player.X / PlayerPos.UnitsPerCell) / FlowField.Factor);
@@ -223,6 +225,10 @@ internal sealed partial class OverlayForm
         foreach (var target in targets)
         {
             if (this.hiddenPaths.Contains(target.Exit.Name)) { continue; }
+
+            using var pen = (Pen)target.Pen.Clone();
+            pen.Color = this.Faded(pen.Color, Mark.Paths);
+            using var brush = new SolidBrush(this.Faded(target.Brush.Color, Mark.Paths));
 
             var ex = (target.Exit.X - player.X) / PlayerPos.UnitsPerCell;
             var ey = (target.Exit.Y - player.Y) / PlayerPos.UnitsPerCell;
@@ -251,7 +257,12 @@ internal sealed partial class OverlayForm
                 {
                     var points = (PointF[])target.LastPoints.Clone();
                     transform.TransformPoints(points);
-                    e.Graphics.DrawLines(target.Pen, points);
+                    g.DrawLines(pen, points);
+                    for (var i = 1; i < points.Length; i++)
+                    {
+                        var (a, b) = (points[i - 1], points[i]);
+                        this.Touch(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+                    }
                 }
             }
 
@@ -264,16 +275,18 @@ internal sealed partial class OverlayForm
             transform.TransformPoints(marker);
             var m = marker[0];
 
-            e.Graphics.FillRectangle(target.Brush, m.X - 6, m.Y - 6, 12, 12);
-            e.Graphics.DrawRectangle(MonsterOutline, m.X - 6, m.Y - 6, 12, 12);
+            var nameSize = g.MeasureString(target.Exit.Name, ExitLabelFont);
+            this.Touch(m.X - 7, m.Y - 9, 18 + nameSize.Width, Math.Max(16, nameSize.Height + 2));
+            g.FillRectangle(brush, m.X - 6, m.Y - 6, 12, 12);
+            g.DrawRectangle(outline, m.X - 6, m.Y - 6, 12, 12);
 
             // Saydamlik anahtari saf siyah; golge 20'lik gri, yazi okunakli kalsin. Kenar
             // yumusatmasi siyaha karisip bulanik hale getirdigi icin tek bit yazi.
-            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
-            e.Graphics.DrawString(target.Exit.Name, ExitLabelFont, LabelShadow, m.X + 10, m.Y - 7);
-            e.Graphics.DrawString(target.Exit.Name, ExitLabelFont, target.Brush, m.X + 9, m.Y - 8);
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
+            g.DrawString(target.Exit.Name, ExitLabelFont, shadow, m.X + 10, m.Y - 7);
+            g.DrawString(target.Exit.Name, ExitLabelFont, brush, m.X + 9, m.Y - 8);
         }
 
-        e.Graphics.SmoothingMode = saved;
+        g.SmoothingMode = saved;
     }
 }

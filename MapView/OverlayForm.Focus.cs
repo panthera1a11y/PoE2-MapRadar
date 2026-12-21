@@ -11,7 +11,7 @@ namespace Poe2Map;
 ///
 ///       1. ODAK. Overlay yalnizca oyun on plandayken gorunur. Odak bir an baska yere giderse
 ///          (bildirim, Alt+Tab animasyonu) hemen kapanip acilmasin: gizleme 200 ms gecikmeli,
-///          gosterme aninda. Ayar paneli aciksa (PanelOpen) oyun on planda olmasa da gorunur kaliyor.
+///          gosterme aninda. Ayar paneli acik olsa da degismiyor: oyun on planda degilse radardan hicbir sey gorunmez.
 ///
 ///       2. Z-SIRASI. Penceredeki WS_EX_TOPMOST biti zamanla siliniyor (silenin kim oldugu
 ///          bilinmiyor). Bit gidince overlay "gorunur" ama OYUNUN ALTINDA kalir: cizim yapiyor,
@@ -79,7 +79,8 @@ internal sealed partial class OverlayForm
     {
         var foreground = GetForegroundWindow();
         var gameActive = this.gameWindow != IntPtr.Zero && foreground == this.gameWindow;
-        var wanted = this.calibrating || this.PanelOpen || gameActive;
+        var wanted = this.calibrating || gameActive;
+        this.ShowGamePopups(gameActive, foreground);
 
         // Cizilecek bir sey yoksa (Tab haritasi ve atlas kapali, yazi yok) pencere de gizleniyor. Saydam da olsa
         // gorunen tam ekran pencere oyunun ekrana dogrudan basmasini engelliyor, DWM her karede birlestiriyor:
@@ -97,7 +98,8 @@ internal sealed partial class OverlayForm
         if (wanted) { this.unfocusedSince = 0; }
         else if (this.unfocusedSince == 0) { this.unfocusedSince = now; }
 
-        var shouldShow = !idle && (wanted || (this.Visible && now - this.unfocusedSince < HideAfterMs));
+        var loading = GameLog.Loading && !this.calibrating;
+        var shouldShow = !loading && !idle && (wanted || (this.Visible && now - this.unfocusedSince < HideAfterMs));
 
         // Gosterilecekse ya da gorunuyorsa en ustte oldugundan emin ol; gosterilmeden hemen once zorla.
         if (shouldShow) { this.EnsureTopMost(force: !this.Visible); }
@@ -110,8 +112,8 @@ internal sealed partial class OverlayForm
         if (now - this.lastVisibilityLog < 300) { return; }
         this.lastVisibilityLog = now;
         CrashLog.Write($"overlay {(shouldShow ? "gosterildi" : "gizlendi")}: " +
-                       $"onplan {(gameActive ? "oyun" : OwnsWindow(foreground) ? "kendi pencere" : "baska pencere")}  " +
-                       $"panel {(this.PanelOpen ? "acik" : "kapali")}{(idle ? "  cizilecek bir sey yok" : "")}", null);
+                       $"onplan {(gameActive ? "oyun" : OwnsWindow(foreground) ? "kendi pencere" : "baska pencere")}" +
+                       $"{(idle ? "  cizilecek bir sey yok" : "")}", null);
     }
 
     /// <summary>
@@ -139,8 +141,30 @@ internal sealed partial class OverlayForm
         var foreground = GetForegroundWindow();
         var who = foreground == this.gameWindow ? "oyun" : OwnsWindow(foreground) ? "kendi pencere" : Describe(foreground);
         CrashLog.Write($"overlay {(flagMissing ? "en ustte degildi (TOPMOST biti yoktu)" : "oyunun altindaydi")}, duzeltildi " +
-                       $"({this.topMostRestores}. kez): onplan {who}  panel {(this.PanelOpen ? "acik" : "kapali")}  " +
+                       $"({this.topMostRestores}. kez): onplan {who}  " +
                        $"gorunur {this.Visible}", null);
+    }
+
+    /// <summary>Alert boxes (atlas, castle war): on screen only with the game, until the user closes them.</summary>
+    private readonly List<Form> gamePopups = new();
+
+    internal void ShowWithGame(Form popup)
+    {
+        if (!this.gamePopups.Contains(popup)) { this.gamePopups.Add(popup); }
+    }
+
+    private void ShowGamePopups(bool gameActive, IntPtr foreground)
+    {
+        if (this.gamePopups.Count == 0) { return; }
+
+        this.gamePopups.RemoveAll(p => p.IsDisposed); // closed by the user
+
+        // Clicking a box, to close it, makes it the foreground window.
+        var shown = gameActive || this.gamePopups.Any(p => p.IsHandleCreated && p.Handle == foreground);
+        foreach (var popup in this.gamePopups)
+        {
+            if (popup.Visible != shown) { popup.Visible = shown; }
+        }
     }
 
     /// <summary>window, other'in altinda mi (z sirasinda yukari dogru yururken other bulunur)?</summary>

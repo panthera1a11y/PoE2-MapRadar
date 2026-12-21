@@ -44,7 +44,7 @@ internal sealed partial class OverlayContext
                     CrashLog.Write($"kale savasi uyarisi: {string.Join("; ", lines)}", null);
                     if (this.warAlert is null || this.warAlert.IsDisposed) { this.warAlert = new AtlasAlertForm { Text = "Castle war" }; }
                     this.warAlert.Add(lines, Screen.FromControl(this.overlay).WorkingArea);
-                    if (!this.warAlert.Visible) { this.warAlert.Show(); }
+                    this.overlay.ShowWithGame(this.warAlert);
                 }
             }
 

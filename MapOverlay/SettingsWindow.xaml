@@ -1,0 +1,297 @@
+<Window x:Class="Poe2Map.SettingsWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Poe2Map"
+        Title="PoE2 Map Radar"
+        Width="800" Height="600" MinWidth="790" MinHeight="560"
+        WindowStyle="None" ResizeMode="CanResize" ShowInTaskbar="False" Topmost="True"
+        FontFamily="Segoe UI" FontSize="12"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
+                <Setter Property="Margin" Value="0,0,0,8"/>
+            </Style>
+            <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource SectionTitleTextStyle}">
+                <Setter Property="Margin" Value="0,0,0,6"/>
+            </Style>
+            <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style x:Key="RowLabel" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Width" Value="108"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            </Style>
+            <Style x:Key="Row" TargetType="StackPanel">
+                <Setter Property="Orientation" Value="Horizontal"/>
+                <Setter Property="Margin" Value="0,4"/>
+                <Setter Property="MinHeight" Value="26"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Border x:Name="Root" Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="26"/>
+            </Grid.RowDefinitions>
+
+            <!-- title bar -->
+            <Border Background="{DynamicResource TitleBarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource CaptionCloseButtonStyle}" Content="&#xE8BB;"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Click="CloseClick"/>
+                    <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="150" MinHeight="26" Padding="8,3" FontSize="12" Margin="6,0,10,0"
+                              VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <ComboBoxItem Content="Default Dark"/>
+                        <ComboBoxItem Content="Default Light"/>
+                    </ComboBox>
+                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconTextStyle}" Foreground="{DynamicResource MutedTextBrush}" Text="&#xE790;"/>
+                    <TextBlock Text="PoE2 Map Radar" FontSize="12" Margin="14,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}"/>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="138"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                    <ListBox x:Name="Nav" Margin="0,12,0,0" Style="{StaticResource NavListBoxStyle}" ItemContainerStyle="{StaticResource NavItemStyle}">
+                        <ListBoxItem local:Ui.Icon="&#xE707;" Content="Radar"/>
+                        <ListBoxItem local:Ui.Icon="&#xE774;" Content="Atlas"/>
+                        <ListBoxItem local:Ui.Icon="&#xE816;" Content="Paths"/>
+                        <ListBoxItem local:Ui.Icon="&#xE734;" Content="Mechanics"/>
+                        <ListBoxItem local:Ui.Icon="&#xE8EC;" Content="Loot"/>
+                        <ListBoxItem local:Ui.Icon="&#xE95E;" Content="Health bars"/>
+                    </ListBox>
+                </Border>
+
+                <Grid Grid.Column="1" x:Name="Pages" Margin="12,10,12,4">
+                    <!-- ===================== Radar ===================== -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel x:Name="Opacities">
+                                    <TextBlock Style="{StaticResource Title}" Text="Opacity %"/>
+                                    <StackPanel Style="{StaticResource Row}">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Map lines"/>
+                                        <ContentControl x:Name="Opacity_" Focusable="False"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Title}" Text="Map lines"/>
+                                    <StackPanel Style="{StaticResource Row}">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Line colour"/>
+                                        <Button x:Name="LineColor" Width="96" Height="24" Click="LineColorClick"/>
+                                    </StackPanel>
+                                    <StackPanel Style="{StaticResource Row}">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Line thickness"/>
+                                        <ContentControl x:Name="Thickness" Focusable="False"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="Arrows" Content="Screen-edge indicators" Margin="0,8,0,0"/>
+                                    <CheckBox x:Name="ArrowsNeedMap" Content="Only while the game's map is open" Margin="24,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel x:Name="Monsters">
+                                    <TextBlock Style="{StaticResource Title}" Text="Monster icons (size in pixels)"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Title}" Text="Keys"/>
+                                    <StackPanel Style="{StaticResource Row}">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Flip radar key"/>
+                                        <TextBox x:Name="FlipKey" Width="96"/>
+                                    </StackPanel>
+                                    <StackPanel Style="{StaticResource Row}">
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="Settings panel key"/>
+                                        <TextBox x:Name="MenuKey" Width="96"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Text="Click a box, then press the new key. Delete clears it." Margin="0,2,0,10"/>
+                                    <CheckBox x:Name="Updates" Content="Check for updates at start" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Title}" Text="Hide or show"/>
+                                    <TextBlock Style="{StaticResource Caption}" Text="The radar follows the game's map. This hides or shows it while the map is open; it never touches the game."/>
+                                    <Button HorizontalAlignment="Left" Margin="0,10,0,0" Style="{StaticResource AccentButtonStyle}" Content="Hide / show radar" Click="FlipClick"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ===================== Atlas ===================== -->
+                    <Grid Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="210"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top">
+                                    <CheckBox x:Name="Coloring" Content="Colour maps by biome"/>
+                                    <StackPanel Style="{StaticResource Row}" Margin="0,10,0,6">
+                                        <TextBlock Style="{StaticResource RowLabel}" Width="80" Text="Ring size"/>
+                                        <ContentControl x:Name="Ring" Focusable="False"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Bottom">
+                                    <TextBlock Style="{StaticResource Caption}" Text="League view key (atlas open: league nodes only)" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="LeagueKey"/>
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                                    <StackPanel x:Name="Biomes"/>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Clear" Margin="8,0,0,0" Click="ClearSearchClick"/>
+                                    <TextBox x:Name="Search" local:Ui.Icon="&#xE721;" local:Ui.Placeholder="Search map or biome name"/>
+                                </DockPanel>
+                                <TextBlock x:Name="AtlasStatus" DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource AccentButtonStyle}" Content="Add target" Click="AddTargetClick"/>
+                                    <Button Content="Remove target" Margin="8,0" Click="RemoveTargetClick"/>
+                                    <Button Content="Clear all" Click="ClearTargetsClick"/>
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                    <TextBlock Style="{StaticResource Caption}" Text="Popup when these maps appear (comma separated)" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="Alerts"/>
+                                    <ListBox x:Name="Suggestions" MaxHeight="96" Visibility="Collapsed" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <ListBox x:Name="Results" MouseDoubleClick="AddTargetClick"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- ===================== Paths ===================== -->
+                    <Border Style="{StaticResource Card}" Visibility="Collapsed">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource Title}" Text="Exit paths" Margin="0,0,0,4"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Untick an exit to hide it from the map completely (path, marker and name). New exits are shown by default. A name counts everywhere it appears."/>
+                            </StackPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="All off" Margin="8,0,0,0" Click="PathsOffClick"/>
+                                <Button DockPanel.Dock="Right" Content="All on" Margin="8,0,0,0" Click="PathsOnClick"/>
+                                <TextBox x:Name="PathSearch" local:Ui.Icon="&#xE721;" local:Ui.Placeholder="Search"/>
+                            </DockPanel>
+                            <TextBlock x:Name="PathEmpty" DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,8,0,0" Text="No exits seen yet: they are listed here once the radar has found them in game."/>
+                            <ListBox x:Name="Paths_"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- ===================== Mechanics ===================== -->
+                    <Border Style="{StaticResource Card}" Visibility="Collapsed">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource Title}" Text="League mechanics" Margin="0,0,0,4"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Tick an icon to show it as a coloured marker with its name. Known mechanics are on by default; walk around a map and new icons appear here."/>
+                            </StackPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="All off" Margin="8,0,0,0" Click="IconsOffClick"/>
+                                <Button DockPanel.Dock="Right" Content="All on" Margin="8,0,0,0" Click="IconsOnClick"/>
+                                <TextBox x:Name="IconSearch" local:Ui.Icon="&#xE721;" local:Ui.Placeholder="Search"/>
+                            </DockPanel>
+                            <ListBox x:Name="Icons"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- ===================== Loot ===================== -->
+                    <Grid Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Title}" Text="Ground loot"/>
+                                <CheckBox x:Name="LootOn" Content="Show valuable items (name + price)"/>
+                                <CheckBox x:Name="LootUniques" Content="Always show unique items" Margin="0,10,0,6"/>
+                                <StackPanel Style="{StaticResource Row}">
+                                    <TextBlock Style="{StaticResource RowLabel}" Width="80" Text="League"/>
+                                    <ComboBox x:Name="League" Width="180" IsEditable="True"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Row}">
+                                    <TextBlock Style="{StaticResource RowLabel}" Width="80" Text="At least"/>
+                                    <ContentControl x:Name="Threshold" Focusable="False"/>
+                                    <ComboBox x:Name="Unit" Width="100" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="LootStatus" Style="{StaticResource Caption}" Margin="0,10,0,8"/>
+                                <TextBlock Style="{StaticResource Caption}" Text="Prices come from poe.ninja and refresh every 30 minutes. This is the only thing the radar downloads; nothing is sent about you. Items without a price there (rares, magic items, normal gear) are not shown. Unique items are named from their picture, even when unidentified."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <TextBlock Style="{StaticResource Title}" Text="Watched uniques" Margin="0,0,0,4"/>
+                                    <TextBlock Style="{StaticResource Caption}" Text="Labelled in a red frame, with a path to it. Part of the name is enough."/>
+                                </StackPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButtonStyle}" Content="Add" Margin="8,0,0,0" Click="WatchAddClick"/>
+                                    <ComboBox x:Name="WatchName" IsEditable="True"/>
+                                </DockPanel>
+                                <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0" Content="Remove" Click="WatchRemoveClick"/>
+                                <ListBox x:Name="Watched"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- ===================== Health bars ===================== -->
+                    <DockPanel Visibility="Collapsed">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="Bars" Content="Enemy health bars"/>
+                                <CheckBox x:Name="BarsNeedMap" Content="Only while the game's map is open" Margin="24,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="Turn the game's own bars off in its options. Size is a percentage of the game's bar; Right and Up are pixels at 1080p."/>
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                                <Grid x:Name="BarRows"/>
+                            </Border>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+
+            <!-- status bar -->
+            <Border Grid.Row="2" Background="{DynamicResource StatusBarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                <DockPanel Margin="14,0,8,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource StatusBarButtonStyle}" Content="Support on Patreon" Click="SupportClick"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

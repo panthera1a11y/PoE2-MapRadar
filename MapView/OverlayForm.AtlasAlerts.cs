@@ -84,7 +84,7 @@ internal sealed partial class OverlayForm
     {
         if (this.alertForm is null || this.alertForm.IsDisposed) { this.alertForm = new AtlasAlertForm(); }
         this.alertForm.Add(lines, Screen.FromControl(this).WorkingArea);
-        if (!this.alertForm.Visible) { this.alertForm.Show(); }
+        this.ShowWithGame(this.alertForm);
     }
 
     private void LoadAlerted()

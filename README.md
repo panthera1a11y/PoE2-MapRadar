@@ -1,80 +1,101 @@
-<h1 align="center">PoE2 Map Radar Helper</h1>
+<h1 align="center">PoE2 Map Radar — Overlay Edition</h1>
 
 <p align="center">
-  The whole area map, every monster and the way out,<br>
-  drawn right on top of the game's own map.
+  The area map, monsters and exits drawn over Path of Exile 2's own map,<br>
+  with a redesigned settings window and custom enemy health bars.
 </p>
 
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4">
+  <img alt="Read-only" src="https://img.shields.io/badge/memory-read--only-555">
 </p>
 
----
+> A fork of [**Afk-hideout/PoE2-MapRadar**](https://github.com/Afk-hideout/PoE2-MapRadar) (from v1.0.7). The radar itself, the atlas tools, loot prices and league mechanics are their work; see [Credits](#-credits).
 
-## ✨ What you get
+<p align="center">
+  <a href="docs/screenshots/overlay.jpg"><img alt="The radar running over Path of Exile 2 with its settings window open" src="docs/screenshots/overlay.jpg" width="100%"></a>
+</p>
 
-- 🗺️ **Whole map on entry** — the explored *and* unexplored layout, lined up with the game's own large map as you zoom and pan.
-- 👹 **Monsters by rarity** — 🔴 normal · 🔵 magic · 🟡 rare · 🟤 unique. Each rarity can be switched off or resized.
-- 🚪 **Exit paths** — a coloured route from you to every exit, with its name at the end, as soon as you enter an area — however far away they are. Boss arenas get a route too, labelled "Boss". The exit list comes from the community GameHelper2 Radar plugin and is downloaded at start ([`data/README.md`](data/README.md)).
-- 🗂️ **Paths tab** — search an exit by its name and untick it to remove its route, marker and label.
-- 🧭 **Atlas** — maps on the atlas ringed and named in their biome's colour (colours are yours to pick), search by map or biome name, and shortest routes to several maps at once, each in its own colour, with the number of maps before it. A map you are looking for that is off screen gets an arrow at the screen edge pointing the way, even when it is far outside the part of the atlas the game has loaded. Type map names in the **Atlas** tab and a popup tells you when one shows up on your atlas and how far away it is. Open the atlas once in game; it covers the maps you have looked at. The flip key (**F9**) hides and shows the atlas drawing while the atlas is open. Player Hideouts show their reward (e.g. *10x Divine Orb*) and its poe.ninja price right on the atlas, without hovering them.
-- 💰 **Loot prices** — valuable items on the ground are shown with their [poe.ninja](https://poe.ninja) price; pick the league, the minimum value and the currency in the **Loot** tab. Labels of items lying close together are stacked so every price stays readable.
-- ✨ **League mechanics** — Breach, Essence, Ritual, Strongbox, Shrine, Expedition and more marked on the radar with their names; choose which ones in the **Mechanics** tab. Ritual altars and Incursion sites show up as soon as you enter the map and disappear once done. Expedition stones show their socket count (e.g. *Expedition 4*) from the moment you enter and vanish once used; when you open one, every offered Runeshape reward gets its poe.ninja price and the most valuable one is marked.
-- ⚔️ **Conquerors of Wraeclast** — castles (with the missions left before the siege), missions and recruitment outposts are marked on the atlas; press **F7** while the atlas is open to see only league nodes. Maps *Abundant with War Supplies* get a ring, Supply Chests are marked inside maps (most of them as soon as you enter), and your Supplies total and what the last map gave are shown above the atlas. Tray menu → **Castle war** draws the castle war map from GGG's public castle data, with the weakest enemy castles next to your faction.
-- 🆕 **Path of Exile 2 1.0** — updated for the 1.0 release (tested on the Steam client).
-- ⚡ **Quick** — a new area is picked up in about 0.1–0.2 s.
-- 🔄 **Kept current** — updated quickly, especially at league starts and after game updates; it offers each new version itself when you start it.
-- 🔒 **Read-only** — it only reads game memory. It does not modify the game, inject code or send input. Online it only fetches poe.ninja prices, the exit list from GameHelper2's GitHub repository and GGG's public castle data (for the Castle war window), and checks GitHub for updates.
+## 🆕 What this fork changes
 
-## 🚀 Quick start
+| | |
+|---|---|
+| **Follows the game's map** | Shows only while the game has focus and its large map is open, follows arrow-key panning, and hides behind game windows and loading screens. |
+| **Closer alignment** | Map lines sit on the game's own, with antialiasing and a steady player marker. |
+| **Health bars** | Drawn over every enemy, styled like the game's. Colour, size, opacity and position per rarity. |
+| **Edge markers** | Off-screen exits, mechanics and unique monsters are pointed to from the screen edge. |
+| **Opacity per layer** | Separate values for map lines, exit paths, edge markers, monster icons, map icons and the player marker. |
+| **New settings window** | Compact WPF window with dark and light themes. |
 
-1. Download the latest zip from **Releases** and unzip it (no .NET install needed), or build it yourself (see below).
-2. Start Path of Exile 2 and enter an area.
-3. Run `BunuYazanTosun.exe` — a tray icon appears.
-4. Press **Tab** to open the game's large map. The radar opens and closes with Tab, and only draws while the game is in front.
-5. Tray icon → **Settings** for line colour, thickness and the monster icons, plus the **Atlas**, **Paths**, **Mechanics** and **Loot** tabs.
-6. When a new version is out, the radar asks at start and updates itself if you say yes (switch it off in **Settings** → *Check for updates at start*).
+## ✨ Also included (from the original)
 
-> Every release lists the SHA-256 of its zip in the release notes, so you can check a download (or scan it) yourself.
+- 🗺️ **Whole map on entry**, explored and unexplored.
+- 👹 **Monsters by rarity**, each switchable and resizable.
+- 🚪 **Exit paths** with names, including boss arenas.
+- 🧭 **Atlas tools**: biome colours, search, routes to several maps, map alerts.
+- 💰 **Loot prices** from [poe.ninja](https://poe.ninja).
+- ✨ **League mechanics** marked on the radar, and Conquerors of Wraeclast support.
 
-> The radar cannot see whether the game's map is open, so it follows your Tab presses. If the two ever get out of step, press the flip key once (**F9** by default; any key or mouse button can be set in **Settings** → *Flip radar key*), or use **Flip radar** in **Settings** or the tray menu.
+## 📸 Screenshots
 
-> The memory layout it reads belongs to one game build. After a patch the constants may need re-deriving — the `MapScan` tools are there for that.
+| Radar | Health bars |
+|---|---|
+| <a href="docs/screenshots/settings-radar.png"><img alt="Radar settings" src="docs/screenshots/settings-radar.png"></a> | <a href="docs/screenshots/settings-health-bars.png"><img alt="Health bars settings" src="docs/screenshots/settings-health-bars.png"></a> |
 
-## 🧰 Requirements
+| Paths | Mechanics |
+|---|---|
+| <a href="docs/screenshots/settings-paths.png"><img alt="Paths settings" src="docs/screenshots/settings-paths.png"></a> | <a href="docs/screenshots/settings-mechanics.png"><img alt="Mechanics settings" src="docs/screenshots/settings-mechanics.png"></a> |
 
-- Windows 10 or later (x64)
-- Path of Exile 2
-- To build from source: [.NET 10 SDK](https://dotnet.microsoft.com/)
+| Atlas | Loot |
+|---|---|
+| <a href="docs/screenshots/settings-atlas.png"><img alt="Atlas settings" src="docs/screenshots/settings-atlas.png"></a> | <a href="docs/screenshots/settings-loot.png"><img alt="Loot settings" src="docs/screenshots/settings-loot.png"></a> |
 
-## 🔧 Build from source
+## ⌨️ Controls
+
+| Key | What it does |
+|---|---|
+| **Insert** | Show **and hide** the settings panel |
+| **F9** | Hide or show the radar |
+| **F7** | With the atlas open: show league nodes only |
+
+Insert and F9 can be changed on the Radar page, F7 on the Atlas page. The tray icon also opens the settings.
+
+## 🚀 Getting started
+
+You need Windows 10 or later (x64), Path of Exile 2 and the [.NET 10 SDK](https://dotnet.microsoft.com/) to build.
 
 ```bash
-dotnet build MapOverlay/MapOverlay.csproj -c Release
+git clone <this repository>
+cd PoE2-MapRadar
+dotnet publish MapOverlay/MapOverlay.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-## 📦 In this repo
+1. Start the game and enter an area.
+2. Run `publish/BunuYazanTosun.exe`; a tray icon appears.
+3. Open the game's large map.
+4. Press **Insert** to show the settings panel, and **Insert** again to hide it. Press **F9** to hide or show the radar.
 
-- **MapOverlay** — the tray app, the product
-- **MapView** — development / calibration tool
-- **MapScan** — memory diagnostics used to find the offsets
+To use the custom health bars, turn the game's own off in its options.
 
-Far-away exits, and their names, come from the `important_tgt_files.txt` list of the Radar plugin in [GameHelper2](https://github.com/Gordin/GameHelper2) (by Gordin and Lafko). It is not stored in this repository: the radar downloads it from there at start, see [`data/README.md`](data/README.md).
+## 📦 Repository layout
+
+| Folder | What it is |
+|---|---|
+| `MapOverlay` | The tray app |
+| `MapView` | The overlay drawing, and a calibration tool |
+| `MapScan` | Memory diagnostics |
 
 ## 🙏 Credits
 
-- Exit list (`important_tgt_files.txt`): the Radar plugin of [GameHelper2](https://github.com/Gordin/GameHelper2) by Gordin and Lafko.
-
-## ❤️ Support
-
-The radar stays free. If it helps you, you can support its updates on [Patreon](https://www.patreon.com/c/afkhideout) (also linked in **Settings**).
+- **[Afk-hideout](https://github.com/Afk-hideout)**: the original [PoE2-MapRadar](https://github.com/Afk-hideout/PoE2-MapRadar) this is built on. If the radar helps you, you can support them on [Patreon](https://www.patreon.com/c/afkhideout).
+- **[GameHelper2](https://github.com/Gordin/GameHelper2)** by Gordin and Lafko: the exit list, downloaded at start ([details](data/README.md)).
 
 ## ⚠️ Disclaimer
 
-An independent, unofficial project — **not** affiliated with or endorsed by Grinding Gear Games. It reads game memory to render a map, and third-party tools may be against the game's Terms of Service. Use it at your own risk. Provided "as is", without warranty.
+An independent, unofficial project, **not** affiliated with or endorsed by Grinding Gear Games. Third-party tools may be against the game's Terms of Service and can put your account at risk. Use at your own risk. Provided "as is", without warranty.
 
 ## 📄 License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Original copyright © 2026 Afk-hideout.

@@ -245,7 +245,7 @@ internal sealed partial class OverlayForm
          info.Path.Contains(RitualFolder, StringComparison.Ordinal) ||
          IsSupplyChestPath(info.Path));
 
-    private void PaintMechanics(PaintEventArgs e, Matrix transform)
+    private void PaintMechanics(Graphics g, Matrix transform)
     {
         var list = this.mechanics;
         var spots = this.mechanicSpots;
@@ -285,7 +285,6 @@ internal sealed partial class OverlayForm
 
         transform.TransformPoints(points);
 
-        var g = e.Graphics;
         var saved = g.SmoothingMode;
         g.SmoothingMode = SmoothingMode.None;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
@@ -299,14 +298,16 @@ internal sealed partial class OverlayForm
             var color = Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
             const float r = 9f;
             var diamond = new[] { new PointF(p.X, p.Y - r), new PointF(p.X + r, p.Y), new PointF(p.X, p.Y + r), new PointF(p.X - r, p.Y) };
-            using var fill = new SolidBrush(color);
+            using var fill = new SolidBrush(this.Faded(color, Mark.Mechanics));
+            this.Touch(p.X - r - 2, p.Y - r - 2, (2 * r) + 4, (2 * r) + 4);
             g.FillPolygon(fill, diamond);
-            using var outline = new Pen(Color.FromArgb(20, 20, 20), 2f);
+            using var outline = new Pen(this.Faded(Color.FromArgb(20, 20, 20), Mark.Mechanics), 2f);
             g.DrawPolygon(outline, diamond);
 
             var text = labels[i];
             var size = g.MeasureString(text, MechanicFont);
-            using var back = new SolidBrush(Color.FromArgb(20, 20, 20));
+            using var back = new SolidBrush(this.Faded(Color.FromArgb(20, 20, 20), Mark.Mechanics));
+            this.Touch(p.X - (size.Width / 2f), p.Y - r - size.Height - 1, size.Width, size.Height);
             g.FillRectangle(back, p.X - (size.Width / 2f), p.Y - r - size.Height - 1, size.Width, size.Height);
             g.DrawString(text, MechanicFont, fill, p.X - (size.Width / 2f), p.Y - r - size.Height - 1);
 
@@ -316,12 +317,13 @@ internal sealed partial class OverlayForm
             {
                 var lineHeight = size.Height;
                 var top = p.Y - r - size.Height - 2 - (extra.Length * lineHeight);
-                using var gold = new SolidBrush(Color.FromArgb(255, 215, 0));
-                using var other = new SolidBrush(Color.FromArgb(230, 230, 230));
+                using var gold = new SolidBrush(this.Faded(Color.FromArgb(255, 215, 0), Mark.Mechanics));
+                using var other = new SolidBrush(this.Faded(Color.FromArgb(230, 230, 230), Mark.Mechanics));
                 for (var k = 0; k < extra.Length; k++)
                 {
                     var lineSize = g.MeasureString(extra[k], MechanicFont);
                     var y = top + (k * lineHeight);
+                    this.Touch(p.X - (lineSize.Width / 2f), y, lineSize.Width, Math.Max(lineHeight, lineSize.Height));
                     g.FillRectangle(back, p.X - (lineSize.Width / 2f), y, lineSize.Width, lineHeight);
                     g.DrawString(extra[k], MechanicFont, k == 0 ? gold : other, p.X - (lineSize.Width / 2f), y);
                 }
