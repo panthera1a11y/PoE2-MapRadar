@@ -140,6 +140,28 @@ internal sealed partial class SettingsWindow
         apply.Click += async (_, _) => await Run(removeEffects: true);
         restore.Click += async (_, _) => await Run(removeEffects: false);
 
-        this.AlertsPage.Children.Add(new Wpf.Border { Style = (System.Windows.Style)this.FindResource("Card"), Child = panel });
+        var live = new Wpf.StackPanel();
+        live.Children.Add(new Wpf.TextBlock { Text = "Live light", Style = (System.Windows.Style)this.FindResource("Title") });
+        live.Children.Add(new Wpf.TextBlock
+        {
+            Text = "Changes while you play; 100 is the game's own. This writes into the game's memory, which carries a " +
+                   "higher risk of a ban than the radar. A new area can take a few seconds to brighten.",
+            Style = (System.Windows.Style)this.FindResource("Caption"),
+            TextWrapping = System.Windows.TextWrapping.Wrap,
+            Margin = new System.Windows.Thickness(0, 0, 0, 8),
+        });
+        void Slider(string text, float value, Action<float> set)
+        {
+            var line = new Wpf.StackPanel { Orientation = Wpf.Orientation.Horizontal, Margin = new System.Windows.Thickness(0, 4, 0, 4) };
+            line.Children.Add(new Wpf.TextBlock { Text = text, Style = (System.Windows.Style)this.FindResource("RowLabel") });
+            line.Children.Add(new SliderBox(100, 500, (int)Math.Round(value * 100), v => set(v / 100f)));
+            live.Children.Add(line);
+        }
+
+        Slider("Brightness", LiveLight.Brightness, v => LiveLight.Brightness = v);
+        Slider("Player light", LiveLight.PlayerLight, v => LiveLight.PlayerLight = v);
+        this.VisualsPage.Children.Add(new Wpf.Border { Style = (System.Windows.Style)this.FindResource("Card"), Child = live });
+
+        this.VisualsPage.Children.Add(new Wpf.Border { Style = (System.Windows.Style)this.FindResource("Card"), Child = panel });
     }
 }

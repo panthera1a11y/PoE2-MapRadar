@@ -79,6 +79,7 @@
                         <ListBoxItem local:Ui.Icon="&#xE734;" Content="Mechanics"/>
                         <ListBoxItem local:Ui.Icon="&#xE8EC;" Content="Loot"/>
                         <ListBoxItem local:Ui.Icon="&#xE95E;" Content="Health bars"/>
+                        <ListBoxItem local:Ui.Icon="&#xE790;" Content="Visuals"/>
                     </ListBox>
                 </Border>
 
@@ -297,6 +298,11 @@
                           </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
+
+                    <!-- ===================== Game visuals: what goes beyond the radar ===================== -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <StackPanel x:Name="VisualsPage"/>
+                    </ScrollViewer>
                 </Grid>
             </Grid>
 

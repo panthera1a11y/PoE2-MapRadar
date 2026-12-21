@@ -3,14 +3,13 @@
 <p align="center">
   The area map, monsters and exits drawn over Path of Exile 2's own map,<br>
   with a redesigned settings window, custom enemy health bars,<br>
-  and optional game visual settings with a camera zoom hack.
+  and optional game visual settings: camera zoom hack, live brightness and player light.
 </p>
 
 <p align="center">
   <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2ea44f">
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4">
-  <img alt="Memory read-only" src="https://img.shields.io/badge/memory-read--only-555">
 </p>
 
 > A fork of [**Afk-hideout/PoE2-MapRadar**](https://github.com/Afk-hideout/PoE2-MapRadar) (from v1.0.7). The radar itself, the atlas tools, loot prices and league mechanics are their work; see [Credits](#-credits).
@@ -20,7 +19,7 @@
 </p>
 
 > [!WARNING]
-> **You can be banned for using this.** Third-party tools may break the game's Terms of Service, and that includes the standard build. Its radar only reads memory and draws over the game, but **Game visuals** edits the game's files, which is a bigger risk. **Auto flask is a much bigger risk:** it presses keys for you, which is automation. Use either build entirely at your own risk.
+> **You can be banned for using this.** Third-party tools may break the game's Terms of Service, and that includes the standard build. Its radar only reads memory and draws over the game, but **Game visuals** edits the game's files and **Live light** writes into its memory, which are bigger risks. **Auto flask is a much bigger risk:** it presses keys for you, which is automation. Use either build entirely at your own risk.
 
 ## ⬇️ Download
 
@@ -39,11 +38,27 @@ Presses your life or mana flask key when it drops below the number set for the l
 
 <sub>Shown with auto flask switched on. It is off when you first run it, and using it can get you banned.</sub>
 
-## 🎨 Game visuals and camera zoom (standard build)
+## 🎨 Visuals (standard build)
 
-For more speed, a clearer screen and a wider view. Find it on the **Health bars** settings page. Nothing is changed until you press **Apply**.
+For more speed, a clearer screen and a wider view. Both parts are on the **Visuals** settings page.
 
-<a href="docs/screenshots/settings-game-visuals.png"><img alt="The Game visuals card: effect checkboxes, camera zoom, Apply and Restore original" src="docs/screenshots/settings-game-visuals.png" width="560"></a>
+### Live light
+
+| Slider | What it does |
+|---|---|
+| **Brightness** (100 to 500) | Lifts the area's ambient light, and the sun a quarter as much. |
+| **Player light** (100 to 500) | Makes the light around your character stronger (not wider). |
+
+Both change while you play: no files, no restart. 100 is the game's own. A new area can take a few seconds to brighten.
+
+> [!CAUTION]
+> Live light **writes into the game's memory**. The radar only reads it. **You can be banned for this.** It finds the values by a pattern in memory, so a game patch can stop it working.
+
+### Game visuals and camera zoom
+
+These edit the game's files. Nothing is changed until you press **Apply**.
+
+<a href="docs/screenshots/settings-game-visuals.png"><img alt="The Visuals page: live light sliders, effect checkboxes, camera zoom, Apply and Restore original" src="docs/screenshots/settings-game-visuals.png" width="560"></a>
 
 | Setting | What it does |
 |---|---|

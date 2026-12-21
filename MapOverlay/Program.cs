@@ -57,6 +57,7 @@ internal static class Program
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         ApplicationConfiguration.Initialize();
         Application.SetColorMode(SystemColorMode.Dark);
+        LiveLight.Start();
         Application.Run(new OverlayContext());
         CrashLog.Write("normal kapandi", null);
     }
