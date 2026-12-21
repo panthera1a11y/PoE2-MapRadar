@@ -545,7 +545,9 @@ internal sealed partial class OverlayForm : Form
         get
         {
             var cp = base.CreateParams;
-            cp.ExStyle |= WsExLayered | WsExTransparent | WsExToolWindow | WsExNoActivate;
+            // born topmost: asking afterwards can be refused while another program is in front, which left the overlay
+            // behind the game until the settings window was opened
+            cp.ExStyle |= WsExLayered | WsExTransparent | WsExToolWindow | WsExNoActivate | WsExTopMost;
             return cp;
         }
     }
@@ -939,13 +941,9 @@ internal sealed partial class OverlayForm : Form
 
         // Oyuncu isareti. Merkeze degil oyuncunun kendi yerine ciziliyor: harita
         // kaydirildiginda oyuncu merkezde kalmiyor, oyunun kendi haritasinda da oyle.
-        using var pen = new Pen(this.Faded(Color.FromArgb(220, 255, 90, 60), Mark.Player), 2f);
-        this.Touch(playerAt.X - 15, playerAt.Y - 15, 30, 30);
-        marks.DrawEllipse(pen, playerAt.X - 8, playerAt.Y - 8, 16, 16);
-        marks.DrawLine(pen, playerAt.X - 14, playerAt.Y, playerAt.X - 4, playerAt.Y);
-        marks.DrawLine(pen, playerAt.X + 4, playerAt.Y, playerAt.X + 14, playerAt.Y);
-        marks.DrawLine(pen, playerAt.X, playerAt.Y - 14, playerAt.X, playerAt.Y - 4);
-        marks.DrawLine(pen, playerAt.X, playerAt.Y + 4, playerAt.X, playerAt.Y + 14);
+        var half = (this.PlayerSize / 2f) + 3;
+        this.Touch(playerAt.X - half, playerAt.Y - half, 2 * half, 2 * half);
+        DrawPlayerMarker(marks, this.PlayerShape, this.Faded(Color.FromArgb(235, this.PlayerColor), Mark.Player), playerAt, this.PlayerSize);
         marks.PixelOffsetMode = PixelOffsetMode.Default;
         this.PaintDangers(marks, p);
         this.PaintIndicators(marks, p);

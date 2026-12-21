@@ -15,7 +15,7 @@ internal sealed partial class OverlaySettings
 {
     internal bool LootEnabled { get; set; }
 
-    internal string LootLeague { get; set; } = "Runes of Aldur";
+    internal string LootLeague { get; set; } = "Conquerors of Wraeclast";
 
     internal decimal LootThreshold { get; set; } = 1;
 

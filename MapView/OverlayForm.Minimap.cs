@@ -153,9 +153,9 @@ internal sealed partial class OverlayForm
 
         void Diamond(string id, PointF at)
         {
-            if (GameShowsIcon(id)) { return; }
+            // every marker the radar has; smaller where the game draws an icon of its own, so that still shows round it
             var rgb = MechanicIcons.Rgb(id);
-            const float r = 4.5f;
+            var r = GameShowsIcon(id) ? 3.5f : 4.5f;
             using var fill = new SolidBrush(this.Faded(Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF), Mark.Mechanics));
             g.FillPolygon(fill, new[] { new PointF(at.X, at.Y - r), new PointF(at.X + r, at.Y), new PointF(at.X, at.Y + r), new PointF(at.X - r, at.Y) });
         }

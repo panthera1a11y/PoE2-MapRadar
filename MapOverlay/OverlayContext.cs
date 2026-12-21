@@ -126,6 +126,9 @@ internal sealed partial class OverlayContext : ApplicationContext
     {
         this.overlay.SetStyle(true, this.settings.LineColor, this.settings.Thickness);
         this.overlay.Opacity = this.settings.Opacity / 100.0;
+        this.overlay.PlayerShape = this.settings.PlayerShape;
+        this.overlay.PlayerColor = this.settings.PlayerColor;
+        this.overlay.PlayerSize = this.settings.PlayerSize;
         this.overlay.EdgeIndicators = this.settings.EdgeIndicators;
         this.overlay.MarkersOnScreen = this.settings.MarkersOnScreen;
         // a layer that is switched off is drawn fully transparent (the edge markers have their own switch)

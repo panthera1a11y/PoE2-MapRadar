@@ -62,6 +62,7 @@ Presses your life or mana flask key when it drops below the number set for the l
 | | |
 |---|---|
 | **New settings window** | Compact WPF window with dark and light themes. |
+| **Player marker** | Choose its shape (reticle, ring, dot, square, diamond, triangle, star or cross), colour and size. |
 | **Per-layer switches and opacity** | Map lines, exit lines, exit icons, edge markers, monster icons, map icons and the player marker can each be turned off or faded. |
 | **Saved between versions** | Settings live in `%LOCALAPPDATA%\poe2-map`, outside the program folder. |
 

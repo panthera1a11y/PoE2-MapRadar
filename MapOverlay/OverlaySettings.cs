@@ -12,9 +12,14 @@ namespace Poe2Map;
 /// </summary>
 internal sealed partial class OverlaySettings
 {
-    internal Color LineColor { get; set; } = Color.FromArgb(120, 170, 190);
+    internal Color LineColor { get; set; } = Color.FromArgb(125, 206, 117);
 
-    internal int Thickness { get; set; } = 2;
+    internal int Thickness { get; set; } = 1;
+
+    /// <summary>"oyuncu_sekil / oyuncu_renk / oyuncu_boyut": the player's own marker on the map.</summary>
+    internal PlayerShape PlayerShape { get; set; } = PlayerShape.Dot;
+    internal Color PlayerColor { get; set; } = OverlayForm.DefaultPlayerColor;
+    internal int PlayerSize { get; set; } = 8;
 
     /// <summary>"menu = Insert": key that shows and hides the settings panel.</summary>
     internal Keys MenuKey { get; set; } = Keys.Insert;
@@ -28,10 +33,13 @@ internal sealed partial class OverlaySettings
     internal const int MinOpacity = 20;
 
     /// <summary>"opaklik = 100": butun overlay'in opakligi, yuzde. Alt sinir harita tamamen kaybolmasin diye.</summary>
-    internal int Opacity { get; set; } = 100;
+    internal int Opacity { get; set; } = 50;
 
     /// <summary>"opaklik_yol ... = 100": opacity per <see cref="Mark"/>. Not set yet: the same as the map's.</summary>
     internal int[] MarkOpacity { get; } = { -1, -1, -1, -1, -1, -1 };
+
+    /// <summary>Opacity per <see cref="Mark"/> on a first start, with no settings file yet.</summary>
+    private static readonly int[] DefaultMarkOpacity = { 50, 100, 70, 75, 100, 100 };
 
     /// <summary>"goster_..." = acik / kapali: each layer on or off, and "goster_harita" for the map lines.</summary>
     internal bool[] MarkShown { get; } = { true, true, true, true, true, true };
@@ -53,22 +61,22 @@ internal sealed partial class OverlaySettings
     internal bool HealthNumbers { get; set; } = true;
 
     /// <summary>"bar_normal = acik #AD231C 100 100 100 0 0": shown, fill colour, width %, height %, opacity %, right, up.</summary>
-    internal BarStyle[] BarStyles { get; } = { new(), new(), new(), new() };
+    internal BarStyle[] BarStyles { get; } = { new(), new() { Opacity = 80 }, new(), new() { Width = 150, Height = 120 } };
 
     /// <summary>"warn_life / warn_mana = on|off percent|value number", "warn_sound = on|off".</summary>
-    internal VitalAlert LifeAlert { get; } = new();
-    internal VitalAlert ManaAlert { get; } = new() { Value = 20 };
+    internal VitalAlert LifeAlert { get; } = new() { On = true, Value = 40 };
+    internal VitalAlert ManaAlert { get; } = new() { On = true, Value = 60 };
     internal bool AlertSound { get; set; } = true;
 
     /// <summary>"oklar_harita = acik / kapali": only while the game's map is open.</summary>
 
     /// <summary>"minimap = acik / kapali", "minimap_opaklik = percent": the map outline over the game's minimap.</summary>
-    internal bool Minimap { get; set; }
+    internal bool Minimap { get; set; } = true;
     internal int MinimapOpacity { get; set; } = 60;
-    internal bool IndicatorsNeedMap { get; set; } = true;
+    internal bool IndicatorsNeedMap { get; set; }
 
     /// <summary>"yol_zemin = acik / kapali": routes to exits and bosses drawn in the game view while the map is closed.</summary>
-    internal bool GroundPaths { get; set; }
+    internal bool GroundPaths { get; set; } = true;
 
     /// <summary>"tehlike_2 = acik / kapali": warnings for boss attacks and their volatiles.</summary>
     internal bool DangerRings { get; set; } = true;
@@ -95,7 +103,7 @@ internal sealed partial class OverlaySettings
         var settings = new OverlaySettings();
         try
         {
-            if (!File.Exists(FilePath)) { Array.Fill(settings.MarkOpacity, settings.Opacity); return settings; }
+            if (!File.Exists(FilePath)) { DefaultMarkOpacity.CopyTo(settings.MarkOpacity, 0); return settings; }
 
             foreach (var raw in File.ReadAllLines(FilePath))
             {
@@ -110,6 +118,16 @@ internal sealed partial class OverlaySettings
                     case "renk" when int.TryParse(value.TrimStart('#'), NumberStyles.HexNumber,
                         CultureInfo.InvariantCulture, out var rgb):
                         settings.LineColor = Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+                        break;
+                    case "oyuncu_sekil" when Enum.TryParse<PlayerShape>(value, true, out var shape) && Enum.IsDefined(shape):
+                        settings.PlayerShape = shape;
+                        break;
+                    case "oyuncu_renk" when int.TryParse(value.TrimStart('#'), NumberStyles.HexNumber,
+                        CultureInfo.InvariantCulture, out var own):
+                        settings.PlayerColor = Color.FromArgb(255, (own >> 16) & 0xFF, (own >> 8) & 0xFF, own & 0xFF);
+                        break;
+                    case "oyuncu_boyut" when int.TryParse(value, out var across):
+                        settings.PlayerSize = Math.Clamp(across, OverlayForm.MinPlayerSize, OverlayForm.MaxPlayerSize);
                         break;
                     case "opaklik" when int.TryParse(value, out var o):
                         settings.Opacity = Math.Clamp(o, MinOpacity, 100);
@@ -266,6 +284,9 @@ internal sealed partial class OverlaySettings
                 "# PoE2 Harita ayari",
                 $"renk     = #{this.LineColor.R:X2}{this.LineColor.G:X2}{this.LineColor.B:X2}",
                 $"kalinlik = {this.Thickness}",
+                $"oyuncu_sekil = {this.PlayerShape}",
+                $"oyuncu_renk  = #{this.PlayerColor.R:X2}{this.PlayerColor.G:X2}{this.PlayerColor.B:X2}",
+                $"oyuncu_boyut = {this.PlayerSize}",
                 $"opaklik  = {this.Opacity}",
                 $"{MarkKeys[0]} = {this.MarkOpacity[0]}",
                 $"{MarkKeys[1]} = {this.MarkOpacity[1]}",

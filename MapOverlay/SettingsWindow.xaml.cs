@@ -294,6 +294,38 @@ internal partial class SettingsWindow : Window
 
     // ----- radar -----
 
+    /// <summary>Shape, colour and size of the player's own marker, under the monster icons.</summary>
+    private void BuildPlayerMarker()
+    {
+        var shape = new System.Windows.Controls.ComboBox { Width = 100, MinHeight = 24, Padding = new Thickness(8, 2, 8, 2) };
+        foreach (var name in Enum.GetNames<PlayerShape>()) { shape.Items.Add(name); }
+        shape.SelectedIndex = (int)this.settings.PlayerShape;
+        shape.SelectionChanged += (_, _) => { this.settings.PlayerShape = (PlayerShape)shape.SelectedIndex; this.apply(); };
+
+        var swatch = new Button
+        {
+            Width = 36, Height = 24, MinHeight = 24, MinWidth = 36, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0),
+            Background = Solid(this.settings.PlayerColor),
+        };
+        swatch.Click += (_, _) => this.PickColor(this.settings.PlayerColor, swatch, c => this.settings.PlayerColor = c);
+
+        StackPanel Row(string text, double top, params UIElement[] controls)
+        {
+            var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, top, 0, 0) };
+            row.Children.Add(new TextBlock { Text = text, Style = (Style)this.FindResource("RowLabel"), Width = 110 });
+            foreach (var control in controls) { row.Children.Add(control); }
+            this.Monsters.Children.Add(row);
+            return row;
+        }
+
+        Row("Player shape", 8, shape, swatch);
+        Row("Player size", 4, new NumberBox(OverlayForm.MinPlayerSize, OverlayForm.MaxPlayerSize, 2, this.settings.PlayerSize, v =>
+        {
+            this.settings.PlayerSize = (int)v;
+            this.apply();
+        }));
+    }
+
     private void BuildRadar()
     {
         this.LineColor.Background = Solid(this.settings.LineColor);
@@ -369,6 +401,7 @@ internal partial class SettingsWindow : Window
             this.Monsters.Children.Add(row);
         }
 
+        this.BuildPlayerMarker();
         this.KeyBox(this.FlipKey, this.settings.FlipKey, k => { this.settings.FlipKey = k; this.apply(); }, allowMouse: true);
         this.KeyBox(this.MenuKey, this.settings.MenuKey, k => this.settings.MenuKey = k, allowMouse: false);
         this.Bars.IsChecked = this.settings.EnemyHealthBars;
