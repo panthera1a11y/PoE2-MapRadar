@@ -15,7 +15,7 @@
 > A fork of [**Afk-hideout/PoE2-MapRadar**](https://github.com/Afk-hideout/PoE2-MapRadar) (from v1.0.7). The radar itself, the atlas tools, loot prices and league mechanics are their work; see [Credits](#-credits).
 
 <p align="center">
-  <a href="docs/screenshots/overlay.jpg"><img alt="The radar running over Path of Exile 2 with its settings window open" src="docs/screenshots/overlay.jpg" width="100%"></a>
+  <a href="docs/screenshots/overlay.jpg"><img alt="With the map closed: paths on the ground, edge markers and the minimap overlay in Path of Exile 2" src="docs/screenshots/overlay.jpg" width="100%"></a>
 </p>
 
 > [!WARNING]
@@ -33,6 +33,10 @@ Both are on the [latest release](../../releases/latest). Unzip anywhere and run 
 ### Auto flask (auto flask build only)
 
 Presses your life or mana flask key when it drops below the number set for the low life and mana warning, with a short prediction so a fast drop is caught early. It is off until you tick **Press flasks** under **Health & Flasks** (or press **F8**). Keys, cooldown and prediction can be changed there. It only acts while the game has focus; turn it off before typing in chat.
+
+<a href="docs/screenshots/settings-health-flasks.png"><img alt="Health and Flasks settings in the auto flask build" src="docs/screenshots/settings-health-flasks.png" width="560"></a>
+
+<sub>Shown with auto flask switched on. It is off when you first run it, and using it can get you banned.</sub>
 
 ## 🆕 What this fork changes
 
@@ -77,7 +81,11 @@ Presses your life or mana flask key when it drops below the number set for the l
 
 ## 📸 Screenshots
 
-<sub>Settings pages of the standard build.</sub>
+With the map open:
+
+<a href="docs/screenshots/map-open.jpg"><img alt="The large map overlay with routes to each exit" src="docs/screenshots/map-open.jpg" width="100%"></a>
+
+<sub>Settings pages of the standard build:</sub>
 
 | Radar | Health bars |
 |---|---|
