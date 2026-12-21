@@ -160,6 +160,35 @@ internal sealed partial class SettingsWindow
 
         Slider("Brightness", LiveLight.Brightness, v => LiveLight.Brightness = v);
         Slider("Player light", LiveLight.PlayerLight, v => LiveLight.PlayerLight = v);
+        // Writing needs more rights than the radar's reading, above all when the game runs under another account.
+        var refused = new Wpf.StackPanel { Visibility = System.Windows.Visibility.Collapsed, Margin = new System.Windows.Thickness(0, 8, 0, 0) };
+        refused.Children.Add(new Wpf.TextBlock
+        {
+            Text = "Not working yet: Windows does not let the radar write to the game. Run it as administrator.",
+            Style = (System.Windows.Style)this.FindResource("Caption"),
+            TextWrapping = System.Windows.TextWrapping.Wrap,
+        });
+        var elevate = new Wpf.Button { Content = "Restart as administrator", HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new System.Windows.Thickness(0, 6, 0, 0) };
+        elevate.Click += (_, _) =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, $"{Program.RestartArgument} {Environment.ProcessId}")
+                {
+                    UseShellExecute = true,
+                    Verb = "runas",
+                });
+                Application.Exit();
+            }
+            catch (System.ComponentModel.Win32Exception) { } // the Windows prompt was declined
+        };
+        refused.Children.Add(elevate);
+        live.Children.Add(refused);
+        var watch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        watch.Tick += (_, _) => refused.Visibility = LiveLight.Refused ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        watch.Start();
+        this.Closed += (_, _) => watch.Stop();
+
         this.VisualsPage.Children.Add(new Wpf.Border { Style = (System.Windows.Style)this.FindResource("Card"), Child = live });
 
         this.VisualsPage.Children.Add(new Wpf.Border { Style = (System.Windows.Style)this.FindResource("Card"), Child = panel });

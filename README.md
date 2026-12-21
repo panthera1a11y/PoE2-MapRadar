@@ -51,6 +51,8 @@ For more speed, a clearer screen and a wider view. Both parts are on the **Visua
 
 Both change while you play: no files, no restart. 100 is the game's own. A new area can take a few seconds to brighten.
 
+If the sliders do nothing, Windows is not letting the radar write to the game (usual when the game runs under another account). The page then shows **Restart as administrator**.
+
 > [!CAUTION]
 > Live light **writes into the game's memory**. The radar only reads it. **You can be banned for this.** It finds the values by a pattern in memory, so a game patch can stop it working.
 

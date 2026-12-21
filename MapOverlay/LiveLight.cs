@@ -61,6 +61,9 @@ internal static class LiveLight
         Changed.Set();
     }
 
+    /// <summary>The game is running but will not let this process write to it: it takes administrator rights.</summary>
+    public static bool Refused { get; private set; }
+
     public static void Start()
     {
         if (started) { return; }
@@ -125,6 +128,8 @@ internal static class LiveLight
             Values.Clear(); // another run of the game: its memory starts clean
             pid = game?.Id ?? 0;
             if (game is not null) { handle = OpenProcess(0x0438, false, pid); } // query, read, write
+            if (game is not null && handle == IntPtr.Zero && !Refused) { CrashLog.Write("live light: the game refused write access", null); }
+            Refused = game is not null && handle == IntPtr.Zero;
             return handle != IntPtr.Zero;
         }
     }
