@@ -44,8 +44,7 @@ internal sealed partial class OverlaySettings
     /// <summary>"bar_normal = acik #AD231C 100 100 100 0 0": shown, fill colour, width %, height %, opacity %, right, up.</summary>
     internal BarStyle[] BarStyles { get; } = { new(), new(), new(), new() };
 
-    /// <summary>"saglik_harita / oklar_harita = acik / kapali": only while the game's map is open.</summary>
-    internal bool BarsNeedMap { get; set; } = true;
+    /// <summary>"oklar_harita = acik / kapali": only while the game's map is open.</summary>
 
     /// <summary>"minimap = acik / kapali", "minimap_opaklik = percent": the map outline over the game's minimap.</summary>
     internal bool Minimap { get; set; }
@@ -115,9 +114,6 @@ internal sealed partial class OverlaySettings
                         break;
                     case "minimap_opaklik" when int.TryParse(value, out var faint):
                         settings.MinimapOpacity = Math.Clamp(faint, 5, 100);
-                        break;
-                    case "saglik_harita":
-                        settings.BarsNeedMap = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
                         break;
                     case "oklar_harita":
                         settings.IndicatorsNeedMap = !value.Equals("kapali", StringComparison.OrdinalIgnoreCase);
@@ -226,7 +222,6 @@ internal sealed partial class OverlaySettings
                 $"{MarkKeys[4]} = {this.MarkOpacity[4]}",
                 $"oklar    = {(this.EdgeIndicators ? "acik" : "kapali")}",
                 $"saglik   = {(this.EnemyHealthBars ? "acik" : "kapali")}",
-                $"saglik_harita = {(this.BarsNeedMap ? "acik" : "kapali")}",
                 $"minimap  = {(this.Minimap ? "acik" : "kapali")}",
                 $"minimap_opaklik = {this.MinimapOpacity}",
                 $"oklar_harita  = {(this.IndicatorsNeedMap ? "acik" : "kapali")}",

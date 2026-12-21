@@ -22,9 +22,10 @@
 
 | | |
 |---|---|
-| **Follows the game's map** | Shows only while the game has focus and its large map is open, follows arrow-key panning, and hides behind game windows and loading screens. |
+| **Follows the game's map** | The large radar shows only while the game has focus and its large map is open, follows arrow-key panning, and hides behind game windows and loading screens. |
 | **Closer alignment** | Map lines sit on the game's own, with antialiasing and a steady player marker. |
-| **Health bars** | Drawn over every enemy, styled like the game's. Colour, size, opacity and position per rarity. |
+| **Health bars** | Drawn over every enemy, map open or closed, styled like the game's. Colour, size, opacity and position per rarity. |
+| **Minimap** | Optionally draws the map, exits, monsters and mechanics on the game's minimap as well. |
 | **Edge markers** | Off-screen exits, mechanics and unique monsters are pointed to from the screen edge. |
 | **Opacity per layer** | Separate values for map lines, exit paths, edge markers, monster icons, map icons and the player marker. |
 | **New settings window** | Compact WPF window with dark and light themes. |

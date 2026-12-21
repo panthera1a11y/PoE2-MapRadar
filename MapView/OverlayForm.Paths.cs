@@ -208,6 +208,30 @@ internal sealed partial class OverlayForm
                        string.Join("; ", candidates.Select(t => $"{(t.Generic ? "ELENDI " : "")}{t.Name}{Far(t)}")), null);
     }
 
+    private static int CoarseCell(PlayerPos player) =>
+        ((int)(player.Y / PlayerPos.UnitsPerCell) / FlowField.Factor * 100000) + ((int)(player.X / PlayerPos.UnitsPerCell) / FlowField.Factor);
+
+    /// <summary>Refreshes the route to an exit; unchanged while the player stays in the same coarse cell.</summary>
+    private void UpdatePath(PathTarget target, PlayerPos player, int playerCell)
+    {
+        // Oyuncu kaba hucre degistirmediyse yol ayni; mesafe haritasini yeniden yurume.
+        if (target.LastCell != playerCell)
+        {
+            var path = target.Field.PathFrom(player.X, player.Y);
+
+            // Mesafe haritasi kapinin cevresini hedef sayiyor (kapi cogu zaman duvarin
+            // icinde); yol bu yuzden kapidan ~18 hucre once bitiyordu. Son parcayi
+            // kapinin kendisine duz cizgiyle bagliyoruz.
+            if (path.Count > 0)
+            {
+                path.Add(new PointF(target.Exit.X / PlayerPos.UnitsPerCell, target.Exit.Y / PlayerPos.UnitsPerCell));
+            }
+
+            target.LastPoints = path.Select(q => new PointF(q.X + this.MapOffsetX, q.Y + this.MapOffsetY)).ToArray();
+            target.LastCell = playerCell;
+        }
+    }
+
     /// <summary>Oyuncudan her cikisa yol, cikisin yerine bir isaret ve ad. PaintOverlay'den cagriliyor.</summary>
     private void PaintPaths(Graphics g, Matrix transform, PlayerPos player)
     {
@@ -219,8 +243,7 @@ internal sealed partial class OverlayForm
         var saved = g.SmoothingMode;
         g.SmoothingMode = SmoothingMode.None;
 
-        var playerCell = ((int)(player.Y / PlayerPos.UnitsPerCell) / FlowField.Factor * 100000) +
-                         ((int)(player.X / PlayerPos.UnitsPerCell) / FlowField.Factor);
+        var playerCell = CoarseCell(player);
 
         foreach (var target in targets)
         {
@@ -236,22 +259,7 @@ internal sealed partial class OverlayForm
 
             if (!reached)
             {
-                // Oyuncu kaba hucre degistirmediyse yol ayni; mesafe haritasini yeniden yurume.
-                if (target.LastCell != playerCell)
-                {
-                    var path = target.Field.PathFrom(player.X, player.Y);
-
-                    // Mesafe haritasi kapinin cevresini hedef sayiyor (kapi cogu zaman duvarin
-                    // icinde); yol bu yuzden kapidan ~18 hucre once bitiyordu. Son parcayi
-                    // kapinin kendisine duz cizgiyle bagliyoruz.
-                    if (path.Count > 0)
-                    {
-                        path.Add(new PointF(target.Exit.X / PlayerPos.UnitsPerCell, target.Exit.Y / PlayerPos.UnitsPerCell));
-                    }
-
-                    target.LastPoints = path.Select(q => new PointF(q.X + this.MapOffsetX, q.Y + this.MapOffsetY)).ToArray();
-                    target.LastCell = playerCell;
-                }
+                this.UpdatePath(target, player, playerCell);
 
                 if (target.LastPoints.Length >= 2)
                 {

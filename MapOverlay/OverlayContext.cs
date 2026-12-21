@@ -130,7 +130,6 @@ internal sealed partial class OverlayContext : ApplicationContext
         this.overlay.MarkOpacity = this.settings.MarkOpacity;
         this.overlay.EnemyHealthBars = this.settings.EnemyHealthBars;
         this.overlay.HealthBarStyles = this.settings.BarStyles;
-        this.overlay.BarsNeedMap = this.settings.BarsNeedMap;
         this.overlay.OnMinimap = this.settings.Minimap;
         this.overlay.MinimapOpacity = this.settings.MinimapOpacity;
         this.overlay.IndicatorsNeedMap = this.settings.IndicatorsNeedMap;

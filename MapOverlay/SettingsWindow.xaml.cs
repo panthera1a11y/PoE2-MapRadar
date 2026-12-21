@@ -387,12 +387,6 @@ internal partial class SettingsWindow : Window
             this.settings.MinimapOpacity = (int)v;
             this.apply();
         });
-        this.BarsNeedMap.IsChecked = this.settings.BarsNeedMap;
-        this.BarsNeedMap.Click += (_, _) =>
-        {
-            this.settings.BarsNeedMap = this.BarsNeedMap.IsChecked == true;
-            this.apply();
-        };
         this.Updates.IsChecked = this.settings.CheckUpdates;
         this.Updates.Click += (_, _) => this.settings.CheckUpdates = this.Updates.IsChecked == true;
     }

@@ -35,8 +35,6 @@ internal sealed partial class OverlayForm
     /// <summary>One per rarity, in the order of <see cref="RarityNames"/>.</summary>
     internal BarStyle[] HealthBarStyles = { new(), new(), new(), new() };
 
-    /// <summary>Show the bars, and the screen-edge indicators, only while the game's map is open.</summary>
-    internal bool BarsNeedMap = true;
     internal bool IndicatorsNeedMap = true;
 
     private OverlayLayer? barLayer;
@@ -247,8 +245,7 @@ internal sealed partial class OverlayForm
     private void UpdateHealthBars()
     {
         var gameActive = this.gameWindow != IntPtr.Zero && GetForegroundWindow() == this.gameWindow;
-        var bars = gameActive && !GameLog.Loading && !this.panelCovers &&
-                   (!this.BarsNeedMap || !this.HideWhenMapClosed || this.mapOpen) && this.Player is { } player
+        var bars = gameActive && !GameLog.Loading && !this.panelCovers && this.Player is { } player
             ? this.CollectHealthBars(player)
             : null;
 
