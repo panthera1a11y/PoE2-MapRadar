@@ -81,20 +81,6 @@ These edit the game's files. Nothing is changed until you press **Apply**.
 
 Steam copies only. It needs the Oodle library (`oo2core`): a copy from an installed game is used if there is one, otherwise it is downloaded once from the [LibGGPK3 release](https://github.com/aianlinb/LibGGPK3/releases/tag/v2.7.5) and checked against a fixed fingerprint. It is not part of this project.
 
-### Note: terrain disappearing when zoomed out
-
-**Symptom.** With the camera zoomed out far, parts of the ground stopped being drawn.
-
-**Cause.** Each area sets how far the camera draws, `far_plane` in `metadata/environmentsettings/*.env` (3,400 to 8,000 in the ones most common). The zoom moves the camera further back but leaves that limit where it was, so the far ground falls beyond it.
-
-```json
-"camera": { "exposure": 2.0, "far_plane": 3100.0, "near_plane": 200.0 }
-```
-
-**Fix.** When zoom is above 1.0, `far_plane` and `far_plane_zoomed` are multiplied by the zoom and by 1.3 for margin. At 2.5 the 3100 above becomes 10075. **Restore original** puts the old values back. The code is `DrawFurther` in [`MapOverlay/GameFiles.cs`](MapOverlay/GameFiles.cs).
-
-**Limits.** Areas whose file sets no `far_plane` are left alone and may still cut off. The new values were checked in the edited files, not yet in every area in game. It is in the standard download from `v1.0.9-overlay`.
-
 ## 🆕 What this fork changes
 
 ### On the map
